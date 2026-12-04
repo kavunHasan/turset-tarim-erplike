@@ -2,7 +2,7 @@
 
 Uygulama iki Excel'in yerini alır: **Alım** (depoya giriş maliyeti) ve **Satış** (kâr takibi).
 Üstüne iki ek getirir: satışta maliyet depodan otomatik gelir ve **Özet** ekranında ürün bazında stok görünür.
-**Excel** düğmesi tüm veriyi eski düzende (Depo Maliyeti, Kâr Takibi, Stok sayfaları) indirir.
+**Alım** ve **Satış** sayfalarındaki **Excel indir** düğmeleri, verileri firmanın eski Excel düzeninde ayrı ayrı iki dosya olarak indirir.
 
 `config.js` boşken uygulama **deneme modunda** çalışır: veriler yalnızca o tarayıcıda durur.
 Birden fazla cihazdan ortak kullanım için aşağıdaki iki adım gerekir. İkisi de ücretsizdir.
@@ -36,4 +36,4 @@ Güncelleme gerekirse klasörü aynı siteye yeniden sürüklemek yeterlidir.
 - Fiyatlar KDV hariç girilir; hesaplar Excel'deki formüllerle birebir aynıdır.
 - Adrese `?demo` eklenirse (ör. `https://.../?demo`) gerçek veriye dokunmadan deneme modunda açılır.
 - Supabase'in ücretsiz planında, proje 1 hafta hiç kullanılmazsa duraklatılır; panelden tek tıkla yeniden açılır. Düzenli kullanımda sorun olmaz.
-- Yedek için ara ara **Excel** düğmesiyle dışa aktarın.
+- Yedek için ara ara iki sayfadaki **Excel indir** düğmesiyle dışa aktarın.

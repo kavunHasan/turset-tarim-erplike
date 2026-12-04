@@ -169,51 +169,15 @@ function karSheet(wb, satislar, calcSatis) {
   return { ws, first, last };
 }
 
-/* ---------- Stok (iki sayfadan canlı hesaplanır) ---------- */
-function stokSheet(wb, stok, depo, kar) {
-  const T = { dark: "173B36", mid: "27675A", light: "E7F2E9", inInk: "173B36", inBg: "FFFFFF", outInk: "173B36", outBg: "E7F2E9" };
-  const ws = wb.addWorksheet("Stok");
-  [30, 16, 16, 16, 20, 22].forEach((w, i) => (ws.getColumn(i + 1).width = w));
-  ws.mergeCells("A1:F1");
-  Object.assign(ws.getCell("A1"), { value: "TÜRSET GÜBRE TARIM | STOK DURUMU", font: font("FFFFFF", { bold: true, size: 16 }), fill: fill(T.dark), alignment: { vertical: "middle", horizontal: "center" } });
-  ws.getRow(1).height = 32;
-  ws.mergeCells("A2:F2");
-  Object.assign(ws.getCell("A2"), { value: "Depo Maliyeti sayfasındaki girişlerden Kâr Takibi sayfasındaki satışlar düşülür. Ortalama maliyet nakliye ve hammaliye dahildir.", font: font("475569", { italic: true }), alignment: { vertical: "middle", wrapText: true } });
-  ws.getRow(2).height = 30;
-  headRow(ws, 4, ["Ürün", "Giren (ton)", "Satılan (ton)", "Kalan (ton)", "Ort. maliyet (TL/ton)", "Kalan stok değeri (TL)"], T.dark, 30);
-
-  const D = `'Depo Maliyeti'!`, K = `'Kâr Takibi'!`;
-  const dr = (c) => `${D}$${c}$${depo.first}:$${c}$${depo.last}`;
-  const kr = (c) => `${K}$${c}$${kar.first}:$${c}$${kar.last}`;
-  stok.forEach((s, i) => {
-    const n = 5 + i;
-    const row = ws.getRow(n);
-    row.height = 20;
-    row.getCell(1).value = s.urun;
-    row.getCell(2).value = { formula: `SUMIF(${dr("C")},A${n},${dr("D")})`, result: s.giren };
-    row.getCell(3).value = { formula: `SUMIF(${kr("C")},A${n},${kr("D")})`, result: s.satilan };
-    row.getCell(4).value = { formula: `B${n}-C${n}`, result: s.kalan };
-    row.getCell(5).value = { formula: `IF(B${n}=0,"",SUMIF(${dr("C")},A${n},${dr("K")})/B${n})`, result: s.giren ? r2(s.ortMaliyet) : "" };
-    row.getCell(6).value = { formula: `IF(E${n}="","",D${n}*E${n})`, result: s.giren ? r2(s.kalan * s.ortMaliyet) : "" };
-    ["", "#,##0.000", "#,##0.000", "#,##0.000", "#,##0.00", "#,##0.00"].forEach((f, j) => styleCell(row.getCell(j + 1), j < 3 ? "in" : "out", f || null, T));
-    row.getCell(4).font = font(T.dark, { bold: true });
-  });
-  if (stok.length) {
-    ws.addConditionalFormatting({ ref: `D5:D${4 + stok.length}`, rules: [{ type: "cellIs", operator: "lessThan", formulae: ["0"], style: { font: { color: { argb: "FFB91C1C" }, bold: true } } }] });
-  }
-  pageSetup(ws, 4);
-  ws.pageSetup.orientation = "portrait";
-}
-
-export async function excelIndir({ alimlar, satislar, stok, calcAlim, calcSatis, dosyaAdi }) {
+// tur: "alim" -> Depo Maliyeti dosyası, "satis" -> Kâr Takibi dosyası (iki ayrı Excel)
+export async function excelIndir({ tur, kayitlar, calc, dosyaAdi }) {
   const ExcelJS = await loadExcelJS();
   const wb = new ExcelJS.Workbook();
   wb.creator = "Türset Gübre Takip";
   wb.created = new Date();
   wb.calcProperties = { fullCalcOnLoad: true };
-  const depo = depoSheet(wb, alimlar, calcAlim);
-  const kar = karSheet(wb, satislar, calcSatis);
-  stokSheet(wb, stok, depo, kar);
+  if (tur === "alim") depoSheet(wb, kayitlar, calc);
+  else karSheet(wb, kayitlar, calc);
   const buf = await wb.xlsx.writeBuffer();
   const url = URL.createObjectURL(new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
   const a = Object.assign(document.createElement("a"), { href: url, download: dosyaAdi });

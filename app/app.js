@@ -355,12 +355,17 @@ async function deleteCurrent(table) {
 /* ---------------- Excel'e aktarma ---------------- */
 
 // Şablonlarla aynı biçimde dosya (excel.js); kütüphane yalnızca düğmeye basılınca yüklenir
-async function exportExcel() {
-  const btn = $("#export-btn");
+async function exportExcel(tur, btn) {
   btn.disabled = true;
   try {
     const { excelIndir } = await import("./excel.js");
-    await excelIndir({ alimlar: state.alimlar, satislar: state.satislar, stok: stokTablosu(), calcAlim, calcSatis, dosyaAdi: `Turset_Gubre_Takip_${today()}.xlsx` });
+    const alim = tur === "alim";
+    await excelIndir({
+      tur,
+      kayitlar: alim ? state.alimlar : state.satislar,
+      calc: alim ? calcAlim : calcSatis,
+      dosyaAdi: `Turset_${alim ? "Depo_Maliyet" : "Satis_Kar"}_${today()}.xlsx`,
+    });
   } catch (e) {
     toast("Excel oluşturulamadı: " + (e.message || e), true);
   } finally { btn.disabled = false; }
@@ -707,7 +712,7 @@ function bind() {
   }
   // Ürün değişince, maliyet alanı boşsa ya da yeni kayıtsa depo maliyetini doldur
   $("#satis-form").elements.urun.addEventListener("change", () => { updateAlisHint(!editing.id || !$("#satis-form").elements.alis_ton.value); updatePreview("satislar"); });
-  $("#export-btn").addEventListener("click", exportExcel);
+  document.querySelectorAll("[data-excel]").forEach((b) => b.addEventListener("click", () => exportExcel(b.dataset.excel, b)));
   $("#logout-btn").addEventListener("click", async () => { await sb.auth.signOut(); location.reload(); });
   // Başka cihazdan girilenleri görmek için uygulamaya geri dönünce yenile
   document.addEventListener("visibilitychange", () => {

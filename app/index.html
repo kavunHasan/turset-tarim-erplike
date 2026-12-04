@@ -31,7 +31,6 @@
       </div>
       <div class="topbar-right">
         <span id="mode-badge" class="badge" hidden>Deneme modu</span>
-        <button id="export-btn" class="btn ghost small" type="button" title="Excel'e aktar">Excel</button>
         <button id="logout-btn" class="btn ghost small" type="button" hidden>Çıkış</button>
       </div>
     </header>
@@ -53,8 +52,9 @@
       <section id="view-alim" class="view" hidden>
         <div class="list-head">
           <h2>Depoya giriş</h2>
-          <input id="alim-search" type="search" placeholder="Ara: ürün, firma…" />
+          <button class="btn ghost small excel-btn" type="button" data-excel="alim" title="Depo maliyeti Excel dosyasını indir">Excel indir</button>
         </div>
+        <input id="alim-search" type="search" placeholder="Ara: ürün, firma…" class="search-full" />
         <div id="alim-totals" class="mini-totals"></div>
         <div id="alim-list" class="list"></div>
       </section>
@@ -63,8 +63,9 @@
       <section id="view-satis" class="view" hidden>
         <div class="list-head">
           <h2>Satışlar</h2>
-          <input id="satis-search" type="search" placeholder="Ara: müşteri, ürün…" />
+          <button class="btn ghost small excel-btn" type="button" data-excel="satis" title="Kâr takibi Excel dosyasını indir">Excel indir</button>
         </div>
+        <input id="satis-search" type="search" placeholder="Ara: müşteri, ürün…" class="search-full" />
         <div id="satis-totals" class="mini-totals"></div>
         <div id="satis-list" class="list"></div>
       </section>
