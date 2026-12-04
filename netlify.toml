@@ -1,0 +1,17 @@
+# Netlify: derleme yok, app klasörü olduğu gibi yayınlanır
+[build]
+  publish = "app"
+  command = ""
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    X-Frame-Options = "DENY"
+
+# config.js ve app.js değişince telefonlar eski sürümde kalmasın
+[[headers]]
+  for = "/*.js"
+  [headers.values]
+    Cache-Control = "no-cache"
