@@ -2,14 +2,20 @@
 // Veri: Supabase (ortak, çok cihaz) ya da config boşsa tarayıcı içi deneme modu.
 
 const cfg = window.APP_CONFIG || {};
-const ONLINE = Boolean(cfg.SUPABASE_URL && cfg.SUPABASE_ANON_KEY && window.supabase);
+// ?demo ile açılırsa gerçek veriye dokunmadan, tarayıcı içi deneme modunda çalışır
+const DEMO = new URLSearchParams(location.search).has("demo");
+const ONLINE = Boolean(!DEMO && cfg.SUPABASE_URL && cfg.SUPABASE_ANON_KEY && window.supabase);
 const sb = ONLINE ? window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY) : null;
 
 /* ---------------- Veri katmanı ---------------- */
 
 const LS_KEY = "turset-demo-v1";
 const local = {
-  read() { try { return JSON.parse(localStorage.getItem(LS_KEY)) || { alimlar: [], satislar: [] }; } catch { return { alimlar: [], satislar: [] }; } },
+  read() {
+    let d = {};
+    try { d = JSON.parse(localStorage.getItem(LS_KEY)) || {}; } catch {}
+    return { alimlar: [], satislar: [], proformalar: [], ayarlar: {}, ...d };
+  },
   write(d) { localStorage.setItem(LS_KEY, JSON.stringify(d)); },
 };
 
@@ -31,6 +37,17 @@ const store = {
     const { id, ...fields } = row;
     const q = id ? sb.from(table).update(fields).eq("id", id) : sb.from(table).insert(fields);
     const { error } = await q;
+    if (error) throw error;
+  },
+  async getSettings() {
+    if (!ONLINE) return local.read().ayarlar;
+    const { data, error } = await sb.from("ayarlar").select("veri").eq("id", 1).maybeSingle();
+    if (error) throw error;
+    return data?.veri || {};
+  },
+  async saveSettings(veri) {
+    if (!ONLINE) { const d = local.read(); d.ayarlar = veri; local.write(d); return; }
+    const { error } = await sb.from("ayarlar").upsert({ id: 1, veri });
     if (error) throw error;
   },
   async remove(table, id) {
@@ -107,11 +124,23 @@ function stokTablosu() {
 
 /* ---------------- Durum ---------------- */
 
-const state = { alimlar: [], satislar: [], view: "ozet", period: "all" };
+const state = { alimlar: [], satislar: [], proformalar: [], ayarlar: {}, proformaHata: "", view: "ozet", period: "all" };
+
+async function loadProforma() {
+  // Proforma tabloları ayrı kurulur; yoksa diğer ekranlar yine çalışsın
+  try {
+    const [pf, ay] = await Promise.all([store.list("proformalar"), store.getSettings()]);
+    state.proformalar = pf.sort((a, b) => (b.no || "").localeCompare(a.no || "", "tr", { numeric: true }));
+    state.ayarlar = ay;
+    state.proformaHata = "";
+  } catch (e) {
+    state.proformaHata = "Proforma tabloları bulunamadı. Supabase'de supabase/002_proforma.sql dosyasını çalıştırın. (" + (e.message || e) + ")";
+  }
+}
 
 async function loadAll() {
   try {
-    const [alimlar, satislar] = await Promise.all([store.list("alimlar"), store.list("satislar")]);
+    const [alimlar, satislar] = await Promise.all([store.list("alimlar"), store.list("satislar"), loadProforma()]);
     const num = (r, f) => f.forEach((k) => (r[k] = Number(r[k]) || 0));
     alimlar.forEach((r) => num(r, ["miktar_ton", "alis_ton", "nakliye", "hammaliye", "diger"]));
     satislar.forEach((r) => num(r, ["miktar_ton", "alis_ton", "satis_ton", "ek_gider"]));
@@ -132,6 +161,7 @@ function render() {
   renderOzet();
   renderAlimlar();
   renderSatislar();
+  renderProformalar();
 }
 
 const inPeriod = (r) => state.period === "all" || monthOf(r.tarih) === state.period;
@@ -342,6 +372,310 @@ function exportExcel() {
   XLSX.writeFile(wb, `Turset_Gubre_${today()}.xlsx`);
 }
 
+/* ---------------- Proforma ---------------- */
+
+const fmtMoney = new Intl.NumberFormat("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fmtDateNum = (d) => (d ? new Date(d + "T12:00").toLocaleDateString("tr-TR") : "");
+
+// Tutarı Türkçe yazıya çevirir: 15200.5 -> "On beş bin iki yüz Türk Lirası elli kuruş"
+function tutarYazi(tutar) {
+  const birler = ["", "bir", "iki", "üç", "dört", "beş", "altı", "yedi", "sekiz", "dokuz"];
+  const onlar = ["", "on", "yirmi", "otuz", "kırk", "elli", "altmış", "yetmiş", "seksen", "doksan"];
+  const basamak = ["", "bin", "milyon", "milyar", "trilyon"];
+  const uc = (n) => {
+    const y = Math.floor(n / 100), o = Math.floor((n % 100) / 10), b = n % 10;
+    return [y > 1 ? birler[y] : "", y ? "yüz" : "", onlar[o], birler[b]].filter(Boolean).join(" ");
+  };
+  const yaz = (n) => {
+    if (n === 0) return "sıfır";
+    const parts = [];
+    for (let i = 0; n > 0; i++, n = Math.floor(n / 1000)) {
+      const g = n % 1000;
+      if (!g) continue;
+      parts.unshift(i === 1 && g === 1 ? "bin" : [uc(g), basamak[i]].filter(Boolean).join(" "));
+    }
+    return parts.join(" ");
+  };
+  const kurusToplam = Math.round(Math.abs(tutar) * 100);
+  const tl = Math.floor(kurusToplam / 100), kr = kurusToplam % 100;
+  let s = yaz(tl) + " Türk Lirası" + (kr ? " " + yaz(kr) + " kuruş" : "");
+  return s.charAt(0).toLocaleUpperCase("tr-TR") + s.slice(1);
+}
+
+function calcProforma(p) {
+  const satirlar = (p.kalemler || []).map((k) => {
+    const tutar = (+k.miktar || 0) * (+k.fiyat || 0);
+    return { ...k, tutar, kdvTutar: tutar * ((+k.kdv || 0) / 100) };
+  });
+  const ara = satirlar.reduce((t, k) => t + k.tutar, 0);
+  const kdv = satirlar.reduce((t, k) => t + k.kdvTutar, 0);
+  const nakliye = +p.nakliye_diger || 0;
+  return { satirlar, ara, kdv, nakliye, genel: ara + kdv + nakliye };
+}
+
+function nextProformaNo() {
+  const yil = new Date().getFullYear();
+  const prefix = `PF-${yil}-`;
+  const max = state.proformalar
+    .filter((p) => (p.no || "").startsWith(prefix))
+    .reduce((m, p) => Math.max(m, parseInt(p.no.slice(prefix.length), 10) || 0), 0);
+  return prefix + String(max + 1).padStart(4, "0");
+}
+
+function renderProformalar() {
+  const box = $("#pf-list");
+  if (state.proformaHata) { box.innerHTML = `<p class="empty error">${esc(state.proformaHata)}</p>`; return; }
+  const q = $("#pf-search").value;
+  const rows = state.proformalar.filter((r) => matches(r, q, ["alici_unvan", "no", "notlar"]));
+  box.innerHTML = rows.length
+    ? rows.map((r) => {
+        const x = calcProforma(r);
+        const urunler = (r.kalemler || []).map((k) => k.aciklama).filter(Boolean).join(", ");
+        return `<button class="row" data-table="proformalar" data-id="${r.id}" type="button">
+          <div class="row-main"><strong>${esc(r.alici_unvan || "—")}</strong><span class="muted">${esc(r.no)} · ${fmtDate.format(new Date(r.tarih + "T12:00"))}${urunler ? " · " + esc(urunler) : ""}</span></div>
+          <div class="row-side"><strong>${fmtTL2.format(x.genel)}</strong><span class="muted">KDV dahil</span></div>
+        </button>`;
+      }).join("")
+    : empty(q ? "Aramaya uyan proforma yok." : "Henüz proforma yok. + ile ilk proformayı oluşturun.");
+}
+
+let pfEditing = null;
+
+function lineHtml(k = {}) {
+  return `<div class="pf-line">
+    <input class="l-aciklama" placeholder="Ürün / marka / açıklama" list="dl-urun" value="${esc(k.aciklama)}" autocomplete="off" />
+    <input class="l-miktar" placeholder="Miktar" inputmode="decimal" value="${esc(showNum(k.miktar))}" />
+    <input class="l-birim" placeholder="Birim" list="dl-birim" value="${esc(k.birim ?? "ton")}" autocomplete="off" />
+    <input class="l-fiyat" placeholder="Birim fiyat" inputmode="decimal" value="${esc(showNum(k.fiyat))}" />
+    <input class="l-kdv" placeholder="KDV %" inputmode="decimal" list="dl-kdv" value="${esc(k.kdv ?? "")}" />
+    <span class="l-tutar"></span>
+    <button type="button" class="l-sil" aria-label="Satırı sil">×</button>
+  </div>`;
+}
+
+function readLines() {
+  return [...document.querySelectorAll("#pf-lines .pf-line")].map((el) => ({
+    aciklama: $(".l-aciklama", el).value.trim(),
+    miktar: parseNum($(".l-miktar", el).value) || 0,
+    birim: $(".l-birim", el).value.trim(),
+    fiyat: parseNum($(".l-fiyat", el).value) || 0,
+    kdv: parseNum($(".l-kdv", el).value) || 0,
+  })).filter((k) => k.aciklama || k.miktar || k.fiyat);
+}
+
+function readProformaForm() {
+  const form = $("#pf-form");
+  const p = {};
+  for (const el of form.elements) if (el.name) p[el.name] = el.value.trim();
+  p.nakliye_diger = parseNum(p.nakliye_diger) || 0;
+  p.gecerlilik = p.gecerlilik || null;
+  p.kalemler = readLines();
+  return p;
+}
+
+function updatePfTotals() {
+  document.querySelectorAll("#pf-lines .pf-line").forEach((el) => {
+    const t = (parseNum($(".l-miktar", el).value) || 0) * (parseNum($(".l-fiyat", el).value) || 0);
+    $(".l-tutar", el).textContent = t ? fmtMoney.format(t) : "";
+  });
+  const x = calcProforma(readProformaForm());
+  $("#pf-totals").innerHTML = pv("Ara toplam", fmtTL2.format(x.ara)) + pv("KDV toplamı", fmtTL2.format(x.kdv)) +
+    pv("Nakliye / diğer", fmtTL2.format(x.nakliye)) + pv("Genel toplam", fmtTL2.format(x.genel), true);
+}
+
+function addLine(k) {
+  const prev = [...document.querySelectorAll("#pf-lines .pf-line")].pop();
+  const kdv = k?.kdv ?? (prev ? $(".l-kdv", prev).value : "20");
+  $("#pf-lines").insertAdjacentHTML("beforeend", lineHtml({ ...k, kdv }));
+}
+
+function openProforma(p) {
+  if (state.proformaHata) { toast(state.proformaHata, true); return; }
+  const form = $("#pf-form");
+  form.reset();
+  pfEditing = p?.id || null;
+  $("#pf-title").textContent = p ? `Proforma ${p.no}` : "Yeni proforma";
+  $("#pf-delete").hidden = !p;
+  const gec = new Date(); gec.setDate(gec.getDate() + 7);
+  const src = p || { no: nextProformaNo(), tarih: today(), gecerlilik: gec.toISOString().slice(0, 10), nakliye_durum: "Hariç" };
+  for (const el of form.elements) if (el.name) el.value = el.name === "nakliye_diger" ? showNum(src[el.name]) : src[el.name] ?? "";
+  $("#pf-lines").innerHTML = "";
+  (p?.kalemler?.length ? p.kalemler : [{}]).forEach((k) => addLine(k));
+  $("#pf-alici-hint").textContent = "";
+  // Önceki proforma ve satışlardaki müşteri adlarını öner
+  const adlar = new Map();
+  [...state.proformalar.map((r) => r.alici_unvan), ...state.satislar.map((r) => r.musteri)].filter(Boolean).forEach((a) => adlar.set(key(a), a.trim()));
+  $("#dl-alici").innerHTML = [...adlar.values()].sort((a, b) => a.localeCompare(b, "tr")).map((a) => `<option value="${esc(a)}">`).join("");
+  updatePfTotals();
+  $("#pf-dialog").showModal();
+  if (!p) form.elements.alici_unvan.focus();
+}
+
+async function saveProforma() {
+  const p = readProformaForm();
+  const form = $("#pf-form");
+  let ok = true;
+  for (const n of ["no", "tarih", "alici_unvan"]) {
+    const bad = !p[n];
+    form.elements[n].classList.toggle("invalid", bad);
+    if (bad) ok = false;
+  }
+  if (!p.kalemler.length) { toast("En az bir ürün satırı girin.", true); return null; }
+  if (!ok) { toast("Kırmızı alanları doldurun.", true); return null; }
+  if (state.proformalar.some((r) => r.no === p.no && r.id !== pfEditing)) {
+    form.elements.no.classList.add("invalid"); toast("Bu proforma numarası zaten kullanılmış.", true); return null;
+  }
+  if (pfEditing) p.id = pfEditing;
+  try {
+    await store.save("proformalar", p);
+    await loadAll();
+    const saved = pfEditing ? state.proformalar.find((r) => r.id === pfEditing) : state.proformalar.find((r) => r.no === p.no);
+    $("#pf-dialog").close();
+    toast("Proforma kaydedildi");
+    return saved || p;
+  } catch (e) { toast("Kaydedilemedi: " + (e.message || e), true); return null; }
+}
+
+function proformaHtml(p) {
+  const f = state.ayarlar || {};
+  const x = calcProforma(p);
+  const v = (s) => (s ? esc(s) : `<span class="blank"></span>`);
+  const satirlar = x.satirlar.slice();
+  while (satirlar.length < 5) satirlar.push(null);
+  const field = (label, val) => `<div class="f"><span>${label}</span><b>${v(val)}</b></div>`;
+  return `<article class="pf-page">
+    <header class="pf-head">
+      <img src="logo.png" alt="Türset Gübre Tarım" />
+      <div class="pf-head-title">
+        <h1>PROFORMA FATURA</h1>
+        <p>FİYAT TEKLİFİ · PROFORMA INVOICE</p>
+      </div>
+    </header>
+    <div class="pf-gold"></div>
+
+    <div class="pf-meta">
+      <div><span>PROFORMA NO</span><b>${esc(p.no)}</b></div>
+      <div><span>DÜZENLEME TARİHİ</span><b>${fmtDateNum(p.tarih)}</b></div>
+      <div><span>GEÇERLİLİK TARİHİ</span><b>${p.gecerlilik ? fmtDateNum(p.gecerlilik) : "—"}</b></div>
+      <div><span>PARA BİRİMİ</span><b>TRY / TL</b></div>
+    </div>
+
+    <h2 class="pf-sec"><i>01</i> FİRMA VE MÜŞTERİ BİLGİLERİ</h2>
+    <div class="pf-cols">
+      <div class="pf-card"><h3>SATICI</h3>
+        ${field("Ticari unvan", f.unvan || "Türset Gübre Tarım")}${field("Adres", f.adres)}${field("Vergi dairesi / VKN", f.vergi)}${field("Telefon / e-posta", f.iletisim)}
+      </div>
+      <div class="pf-card"><h3>ALICI</h3>
+        ${field("Adı / ticari unvanı", p.alici_unvan)}${field("Adres", p.alici_adres)}${field("Vergi dairesi / VKN-TCKN", p.alici_vergi)}${field("Telefon / ilgili kişi", p.alici_iletisim)}
+      </div>
+    </div>
+
+    <h2 class="pf-sec"><i>02</i> ÜRÜN VE FİYAT DETAYLARI</h2>
+    <table class="pf-tbl">
+      <thead><tr><th>#</th><th>Ürün / marka / açıklama</th><th class="r">Miktar</th><th>Birim</th><th class="r">Birim fiyat (TL)</th><th class="r">KDV %</th><th class="r">Tutar (TL)</th></tr></thead>
+      <tbody>${satirlar.map((k, i) => k
+        ? `<tr><td>${i + 1}</td><td>${esc(k.aciklama)}</td><td class="r">${fmtNum.format(k.miktar)}</td><td>${esc(k.birim)}</td><td class="r">${fmtMoney.format(k.fiyat)}</td><td class="r">${fmtNum.format(k.kdv)}</td><td class="r">${fmtMoney.format(k.tutar)}</td></tr>`
+        : `<tr class="empty-row"><td>${i + 1}</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>`).join("")}</tbody>
+    </table>
+
+    <div class="pf-sum">
+      <div class="pf-words"><span>TUTAR YAZIYLA</span><p>Yalnız: ${esc(tutarYazi(x.genel))}</p></div>
+      <div class="pf-totals">
+        <div><span>Ara toplam</span><b>${fmtMoney.format(x.ara)} TL</b></div>
+        <div><span>KDV toplamı</span><b>${fmtMoney.format(x.kdv)} TL</b></div>
+        <div><span>Nakliye / diğer</span><b>${fmtMoney.format(x.nakliye)} TL</b></div>
+        <div class="grand"><span>GENEL TOPLAM</span><b>${fmtMoney.format(x.genel)} TL</b></div>
+      </div>
+    </div>
+
+    <h2 class="pf-sec"><i>03</i> TESLİMAT VE ÖDEME KOŞULLARI</h2>
+    <div class="pf-cols">
+      <div class="pf-card"><h3>TESLİMAT / SATIŞ</h3>
+        ${field("Teslim yeri", p.teslim_yeri)}${field("Teslim tarihi", p.teslim_tarihi)}${field("Nakliye (dahil / hariç)", p.nakliye_durum)}${field("Ödeme şekli / vade", p.odeme)}
+      </div>
+      <div class="pf-card"><h3>BANKA / HAVALE BİLGİLERİ</h3>
+        ${field("Banka / şube", f.banka)}${field("Hesap sahibi", f.hesap_sahibi)}${field("IBAN", f.iban)}${field("Açıklama", p.havale_aciklama || p.no)}
+      </div>
+    </div>
+
+    <h2 class="pf-sec"><i>04</i> AÇIKLAMALAR VE ONAY</h2>
+    <div class="pf-cols pf-sign">
+      <div class="pf-card"><h3>ÖZEL ŞARTLAR / NOTLAR</h3><p class="notes">${p.notlar ? esc(p.notlar).replace(/\n/g, "<br>") : `<span class="blank"></span><span class="blank"></span>`}</p></div>
+      <div class="pf-card stamp"><h3>KAŞE / İMZA</h3></div>
+    </div>
+
+    <footer class="pf-foot">
+      <p>Bu belge teklif niteliğindedir; mali fatura, sevk irsaliyesi veya tahsilat makbuzu yerine geçmez.</p>
+      <p class="brand">TÜRSET GÜBRE TARIM &nbsp;•&nbsp; www.türsettarim.com</p>
+    </footer>
+  </article>`;
+}
+
+function showPreview(p) {
+  $("#print-root").innerHTML = proformaHtml(p);
+  $("#pf-preview").hidden = false;
+  document.body.classList.add("previewing");
+  document.title = `${p.no} ${p.alici_unvan || ""}`.trim(); // PDF dosya adı olarak kullanılır
+}
+function closePreview() {
+  $("#pf-preview").hidden = true;
+  document.body.classList.remove("previewing");
+  document.title = "Türset Gübre Takip";
+}
+
+function bindProforma() {
+  $("#pf-search").addEventListener("input", renderProformalar);
+  $("#pf-add-line").addEventListener("click", () => { addLine(); $("#pf-lines .pf-line:last-child .l-aciklama").focus(); });
+  $("#pf-lines").addEventListener("click", (e) => {
+    if (!e.target.matches(".l-sil")) return;
+    e.target.closest(".pf-line").remove();
+    if (!$("#pf-lines .pf-line")) addLine();
+    updatePfTotals();
+  });
+  $("#pf-lines").addEventListener("change", (e) => {
+    // Ürün seçilince fiyat boşsa son satış fiyatını öner
+    if (!e.target.matches(".l-aciklama")) return;
+    const line = e.target.closest(".pf-line");
+    const son = state.satislar.find((s) => key(s.urun) === key(e.target.value));
+    if (son && !$(".l-fiyat", line).value) { $(".l-fiyat", line).value = showNum(son.satis_ton); $(".l-birim", line).value = "ton"; updatePfTotals(); }
+  });
+  $("#pf-form").addEventListener("input", (e) => { e.target.classList.remove("invalid"); updatePfTotals(); });
+  $("#pf-form").elements.alici_unvan.addEventListener("change", (e) => {
+    // Daha önce proforma kesilen müşterinin bilgilerini doldur
+    const form = $("#pf-form");
+    const eski = state.proformalar.find((r) => key(r.alici_unvan) === key(e.target.value));
+    if (!eski) return;
+    let doldu = false;
+    for (const n of ["alici_adres", "alici_vergi", "alici_iletisim", "teslim_yeri", "odeme"]) {
+      if (!form.elements[n].value && eski[n]) { form.elements[n].value = eski[n]; doldu = true; }
+    }
+    $("#pf-alici-hint").textContent = doldu ? `Bilgiler ${eski.no} numaralı proformadan dolduruldu.` : "";
+  });
+  $("#pf-form").addEventListener("submit", (e) => { e.preventDefault(); saveProforma(); });
+  $("#pf-print").addEventListener("click", async () => { const p = await saveProforma(); if (p) showPreview(p); });
+  $("#pf-delete").addEventListener("click", async () => {
+    if (!pfEditing || !confirm("Bu proforma silinsin mi? Geri alınamaz.")) return;
+    try { await store.remove("proformalar", pfEditing); $("#pf-dialog").close(); toast("Silindi"); await loadAll(); }
+    catch (e) { toast("Silinemedi: " + (e.message || e), true); }
+  });
+  $("#pf-preview-close").addEventListener("click", closePreview);
+  $("#pf-preview-print").addEventListener("click", () => window.print());
+
+  $("#firma-btn").addEventListener("click", () => {
+    if (state.proformaHata) { toast(state.proformaHata, true); return; }
+    const form = $("#firma-form");
+    for (const el of form.elements) if (el.name) el.value = state.ayarlar[el.name] || "";
+    $("#firma-dialog").showModal();
+  });
+  $("#firma-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const veri = {};
+    for (const el of e.target.elements) if (el.name) veri[el.name] = el.value.trim();
+    try { await store.saveSettings(veri); state.ayarlar = veri; $("#firma-dialog").close(); toast("Firma bilgileri kaydedildi"); }
+    catch (err) { toast("Kaydedilemedi: " + (err.message || err), true); }
+  });
+}
+
 /* ---------------- Genel ---------------- */
 
 let toastTimer;
@@ -360,13 +694,15 @@ function setView(v) {
 
 function bind() {
   document.querySelectorAll(".tabbar button").forEach((b) => b.addEventListener("click", () => setView(b.dataset.view)));
-  $("#fab").addEventListener("click", () => openForm(state.view === "satis" ? "satislar" : "alimlar"));
+  $("#fab").addEventListener("click", () => (state.view === "proforma" ? openProforma() : openForm(state.view === "satis" ? "satislar" : "alimlar")));
+  bindProforma();
   $("#period").addEventListener("change", (e) => { state.period = e.target.value; renderOzet(); });
   $("#alim-search").addEventListener("input", renderAlimlar);
   $("#satis-search").addEventListener("input", renderSatislar);
   document.addEventListener("click", (e) => {
     const row = e.target.closest(".row[data-id]");
-    if (row) openForm(row.dataset.table, state[row.dataset.table].find((r) => r.id === row.dataset.id));
+    if (row && row.dataset.table === "proformalar") openProforma(state.proformalar.find((r) => r.id === row.dataset.id));
+    else if (row) openForm(row.dataset.table, state[row.dataset.table].find((r) => r.id === row.dataset.id));
     if (e.target.matches("[data-close]")) e.target.closest("dialog").close();
   });
   for (const table of Object.keys(FORMS)) {
@@ -380,7 +716,9 @@ function bind() {
   $("#export-btn").addEventListener("click", exportExcel);
   $("#logout-btn").addEventListener("click", async () => { await sb.auth.signOut(); location.reload(); });
   // Başka cihazdan girilenleri görmek için uygulamaya geri dönünce yenile
-  document.addEventListener("visibilitychange", () => { if (!document.hidden && !$("#app").hidden) loadAll(); });
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden && !$("#app").hidden && !document.querySelector("dialog[open]") && $("#pf-preview").hidden) loadAll();
+  });
 }
 
 async function start() {

@@ -69,6 +69,15 @@
         <div id="satis-totals" class="mini-totals"></div>
         <div id="satis-list" class="list"></div>
       </section>
+      <!-- PROFORMA -->
+      <section id="view-proforma" class="view" hidden>
+        <div class="list-head">
+          <h2>Proformalar</h2>
+          <button id="firma-btn" class="btn ghost small" type="button">Firma bilgileri</button>
+        </div>
+        <input id="pf-search" type="search" placeholder="Ara: müşteri, proforma no…" class="search-full" />
+        <div id="pf-list" class="list"></div>
+      </section>
     </main>
 
     <button id="fab" class="fab" type="button" aria-label="Yeni kayıt">+</button>
@@ -77,6 +86,7 @@
       <button data-view="ozet" class="active" type="button"><span class="ico">◧</span>Özet</button>
       <button data-view="alim" type="button"><span class="ico">↓</span>Alım</button>
       <button data-view="satis" type="button"><span class="ico">↑</span>Satış</button>
+      <button data-view="proforma" type="button"><span class="ico">▤</span>Proforma</button>
     </nav>
   </div>
 
@@ -134,6 +144,98 @@
     </form>
   </dialog>
 
+  <!-- Proforma formu -->
+  <dialog id="pf-dialog" class="sheet wide">
+    <form id="pf-form" method="dialog">
+      <header class="sheet-head">
+        <h3 id="pf-title">Yeni proforma</h3>
+        <button type="button" class="btn ghost small" data-close>Kapat</button>
+      </header>
+
+      <h4 class="sec">Belge</h4>
+      <div class="grid g3">
+        <label>Proforma no<input name="no" required autocomplete="off" /></label>
+        <label>Düzenleme tarihi<input name="tarih" type="date" required /></label>
+        <label>Geçerlilik tarihi<input name="gecerlilik" type="date" /></label>
+      </div>
+
+      <h4 class="sec">Alıcı</h4>
+      <div class="grid">
+        <label class="full">Adı / ticari unvanı<input name="alici_unvan" list="dl-alici" autocomplete="off" required />
+          <small class="hint" id="pf-alici-hint"></small></label>
+        <label class="full">Adres<input name="alici_adres" autocomplete="off" /></label>
+        <label>Vergi dairesi / VKN-TCKN<input name="alici_vergi" autocomplete="off" /></label>
+        <label>Telefon / ilgili kişi<input name="alici_iletisim" autocomplete="off" /></label>
+      </div>
+
+      <h4 class="sec">Ürünler <span class="muted small">(fiyatlar KDV hariç)</span></h4>
+      <div id="pf-lines" class="pf-lines"></div>
+      <button type="button" id="pf-add-line" class="btn ghost small">+ Satır ekle</button>
+      <div class="grid g3" style="margin-top:10px">
+        <label>Nakliye / diğer (TL)<input name="nakliye_diger" inputmode="decimal" /></label>
+      </div>
+      <div id="pf-totals" class="preview"></div>
+
+      <h4 class="sec">Teslimat ve ödeme</h4>
+      <div class="grid">
+        <label>Teslim yeri<input name="teslim_yeri" autocomplete="off" /></label>
+        <label>Teslim tarihi<input name="teslim_tarihi" autocomplete="off" placeholder="ör. 15.12.2026 veya 3 iş günü" /></label>
+        <label>Nakliye (dahil / hariç)<input name="nakliye_durum" list="dl-nakliye" autocomplete="off" /></label>
+        <label>Ödeme şekli / vade<input name="odeme" list="dl-odeme" autocomplete="off" /></label>
+        <label class="full">Havale açıklaması<input name="havale_aciklama" autocomplete="off" placeholder="ör. PF numarası ve firma adı" /></label>
+        <label class="full">Özel şartlar / notlar<textarea name="notlar" rows="3"></textarea></label>
+      </div>
+
+      <footer class="sheet-foot">
+        <button type="button" class="btn danger ghost" id="pf-delete" hidden>Sil</button>
+        <button type="button" class="btn ghost" id="pf-print">Kaydet ve yazdır</button>
+        <button type="submit" class="btn primary">Kaydet</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <!-- Firma bilgileri -->
+  <dialog id="firma-dialog" class="sheet">
+    <form id="firma-form" method="dialog">
+      <header class="sheet-head">
+        <h3>Firma bilgileri</h3>
+        <button type="button" class="btn ghost small" data-close>Kapat</button>
+      </header>
+      <p class="muted small">Bir kez girilir, tüm proformalarda satıcı ve banka bilgisi olarak çıkar.</p>
+      <h4 class="sec">Satıcı</h4>
+      <div class="grid">
+        <label class="full">Ticari unvan<input name="unvan" autocomplete="off" /></label>
+        <label class="full">Adres<input name="adres" autocomplete="off" /></label>
+        <label>Vergi dairesi / VKN<input name="vergi" autocomplete="off" /></label>
+        <label>Telefon / e-posta<input name="iletisim" autocomplete="off" /></label>
+      </div>
+      <h4 class="sec">Banka / havale</h4>
+      <div class="grid">
+        <label>Banka / şube<input name="banka" autocomplete="off" /></label>
+        <label>Hesap sahibi<input name="hesap_sahibi" autocomplete="off" /></label>
+        <label class="full">IBAN<input name="iban" autocomplete="off" placeholder="TR00 0000 0000 0000 0000 0000 00" /></label>
+      </div>
+      <footer class="sheet-foot">
+        <button type="submit" class="btn primary">Kaydet</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <!-- Yazdırma önizleme -->
+  <div id="pf-preview" class="pf-preview" hidden>
+    <div class="pf-toolbar">
+      <button type="button" class="btn ghost small" id="pf-preview-close">← Geri</button>
+      <span class="muted small">Yazdır penceresinde “PDF olarak kaydet” de seçilebilir.</span>
+      <button type="button" class="btn primary small" id="pf-preview-print">Yazdır / PDF</button>
+    </div>
+    <div id="print-root"></div>
+  </div>
+
+  <datalist id="dl-alici"></datalist>
+  <datalist id="dl-birim"><option value="ton"><option value="kg"><option value="çuval"><option value="adet"><option value="lt"></datalist>
+  <datalist id="dl-kdv"><option value="0"><option value="1"><option value="10"><option value="20"></datalist>
+  <datalist id="dl-nakliye"><option value="Dahil"><option value="Hariç"></datalist>
+  <datalist id="dl-odeme"><option value="Peşin"><option value="Havale / EFT"><option value="30 gün vadeli"><option value="60 gün vadeli"></datalist>
   <datalist id="dl-urun"></datalist>
   <datalist id="dl-tedarikci"></datalist>
   <datalist id="dl-musteri"></datalist>

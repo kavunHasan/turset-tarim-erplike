@@ -156,3 +156,97 @@ dialog.sheet::backdrop { background: rgba(20,25,22,.45); }
   background: #1d2420; color: #fff; padding: 10px 16px; border-radius: 10px; font-size: 14px; max-width: 90vw;
 }
 .toast.err { background: var(--neg); }
+
+/* ---------- Proforma: form ---------- */
+dialog.sheet.wide { width: min(860px, 100%); }
+.grid.g3 { grid-template-columns: repeat(3, 1fr); }
+@media (max-width: 600px) { .grid.g3 { grid-template-columns: 1fr 1fr; } }
+.sec { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--brand); margin: 18px 0 8px; padding-top: 12px; border-top: 1px solid var(--line); }
+.sec:first-of-type { border-top: 0; padding-top: 0; margin-top: 4px; }
+textarea { font: inherit; font-size: 16px; color: var(--ink); background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; width: 100%; resize: vertical; }
+.search-full { margin-bottom: 10px; }
+.pf-lines { display: flex; flex-direction: column; gap: 8px; margin-bottom: 8px; }
+.pf-line {
+  display: grid; grid-template-columns: 1fr 90px 80px 120px 70px 110px 32px; gap: 6px; align-items: center;
+}
+.pf-line input { padding: 9px 10px; font-size: 15px; }
+.l-tutar { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; font-size: 14px; }
+.l-sil { border: 0; background: none; font-size: 22px; color: var(--muted); cursor: pointer; }
+.l-sil:hover { color: var(--neg); }
+@media (max-width: 700px) {
+  .pf-line { grid-template-columns: 1fr 1fr 1fr 32px; background: #fff; padding: 8px; border-radius: 12px; }
+  .pf-line .l-aciklama { grid-column: 1 / 4; }
+  .pf-line .l-sil { grid-column: 4; grid-row: 1; }
+  .pf-line .l-tutar { grid-column: 1 / -1; }
+}
+.sheet-foot { gap: 8px; }
+.sheet-foot .btn.ghost:not(.danger) { margin-left: auto; }
+.sheet-foot .btn.ghost:not(.danger) + .btn.primary { margin-left: 0; }
+
+/* ---------- Proforma: önizleme ---------- */
+body.previewing { overflow: hidden; }
+.pf-preview { position: fixed; inset: 0; z-index: 30; background: #d9dcd8; overflow: auto; }
+.pf-toolbar {
+  position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: calc(10px + env(safe-area-inset-top)) 14px 10px; background: #fff; border-bottom: 1px solid var(--line);
+}
+#print-root { padding: 24px 12px 60px; }
+.pf-page {
+  --g: #124638; --gold: #b69757; --soft: #f1f5f2; --t: #20332e; --m: #60736c;
+  width: 210mm; min-height: 297mm; margin: 0 auto; background: #fff; color: var(--t);
+  padding: 10mm 13mm 8mm; box-shadow: 0 10px 40px rgba(0,0,0,.18);
+  font: 9pt/1.32 Calibri, "Segoe UI", system-ui, sans-serif; display: flex; flex-direction: column;
+}
+@media (max-width: 820px) { #print-root { zoom: .46; } }
+.pf-head { display: flex; align-items: stretch; background: var(--g); border-radius: 6px; overflow: hidden; }
+.pf-head img { height: 23mm; display: block; }
+.pf-head-title { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: flex-end; padding: 0 8mm; color: #fff; text-align: right; }
+.pf-head-title h1 { font-size: 20pt; letter-spacing: .06em; font-weight: 700; color: #fff; }
+.pf-head-title p { margin: 2px 0 0; font-size: 8.5pt; letter-spacing: .14em; color: #e4d3a6; }
+.pf-gold { height: 2px; background: var(--gold); margin: 2.5mm 0 3mm; }
+.pf-meta { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3mm; }
+.pf-meta div { background: var(--soft); border-left: 3px solid var(--g); padding: 1.6mm 3mm; border-radius: 3px; }
+.pf-meta span, .pf-words span { display: block; font-size: 7pt; letter-spacing: .08em; color: var(--m); font-weight: 600; }
+.pf-meta b { font-size: 10.5pt; }
+.pf-sec { display: flex; align-items: center; gap: 3mm; font-size: 9.5pt; letter-spacing: .06em; color: var(--g); margin: 4mm 0 2mm; font-weight: 700; }
+.pf-sec i { font-style: normal; background: var(--g); color: #fff; border-radius: 3px; padding: .4mm 1.8mm; font-size: 8.5pt; }
+.pf-sec::after { content: ""; flex: 1; height: 1px; background: #d5ddd8; }
+.pf-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; }
+.pf-card { border: 1px solid #dfe6e1; border-radius: 4px; padding: 2mm 3.5mm 2.2mm; }
+.pf-card h3 { font-size: 8pt; letter-spacing: .1em; color: var(--g); border-bottom: 1px solid var(--gold); padding-bottom: 1mm; margin-bottom: 1.2mm; }
+.pf-card .f { display: grid; grid-template-columns: 29mm 1fr; gap: 2mm; padding: .35mm 0; }
+.pf-card .f span { color: var(--m); }
+.pf-card .f b { font-weight: 600; word-break: break-word; }
+.blank { display: inline-block; width: 100%; border-bottom: 1px dotted #9aa8a2; height: 1.1em; }
+.pf-tbl { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.pf-tbl th { background: var(--g); color: #fff; font-size: 8pt; font-weight: 600; padding: 1.6mm 2mm; text-align: left; }
+.pf-tbl td { padding: 1.2mm 2mm; border-bottom: 1px solid #e3e9e5; height: 6mm; }
+.pf-tbl tbody tr:nth-child(even) td { background: var(--soft); }
+.pf-tbl td:first-child, .pf-tbl th:first-child { width: 7mm; text-align: center; color: var(--m); }
+.pf-tbl .r { text-align: right; }
+.pf-tbl .empty-row td:first-child { color: #c3ccc7; }
+.pf-sum { display: grid; grid-template-columns: 1fr 70mm; gap: 4mm; margin-top: 2.5mm; }
+.pf-words { background: var(--soft); border-radius: 4px; padding: 3mm 3.5mm; }
+.pf-words p { margin: 1mm 0 0; font-weight: 600; font-style: italic; }
+.pf-totals div { display: flex; justify-content: space-between; padding: .9mm 3mm; border-bottom: 1px solid #e3e9e5; font-variant-numeric: tabular-nums; }
+.pf-totals span { color: var(--m); }
+.pf-totals .grand { background: var(--g); color: #fff; border: 0; border-radius: 3px; margin-top: 1.2mm; padding: 1.8mm 3mm; }
+.pf-totals .grand span { color: #e4d3a6; font-weight: 700; letter-spacing: .05em; }
+.pf-totals .grand b { font-size: 11.5pt; }
+.pf-sign .pf-card { min-height: 24mm; }
+.pf-sign .notes { margin: 0; white-space: normal; }
+.pf-sign .notes .blank { margin-bottom: 3mm; }
+.pf-foot { margin-top: auto; padding-top: 3mm; text-align: center; }
+.pf-foot p { margin: 0; font-size: 7.5pt; color: var(--m); font-style: italic; }
+.pf-foot .brand { margin-top: 2mm; padding-top: 2mm; border-top: 2px solid var(--gold); font-style: normal; font-weight: 700; letter-spacing: .12em; color: var(--g); font-size: 8pt; }
+
+/* ---------- Yazdırma ---------- */
+@page { size: A4; margin: 0; }
+@media print {
+  body { background: #fff; }
+  body > *:not(.pf-preview), .pf-toolbar { display: none !important; }
+  .pf-preview { position: static; overflow: visible; background: #fff; }
+  #print-root { padding: 0; zoom: 1 !important; }
+  .pf-page { box-shadow: none; margin: 0; width: 210mm; min-height: 296mm; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
