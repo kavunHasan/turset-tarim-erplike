@@ -35,6 +35,7 @@ h2 { font-size: 17px; margin: 22px 0 6px; }
   background: var(--brand); color: #fff;
 }
 .brand { display: flex; align-items: center; gap: 10px; font-weight: 650; font-size: 17px; }
+#brand-btn { background: none; border: 0; padding: 0; margin: 0; color: inherit; font-family: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .topbar-right { display: flex; align-items: center; gap: 6px; }
 .topbar .btn.ghost { color: #fff; border-color: rgba(255,255,255,.35); }
 .badge { font-size: 12px; background: #f2c14e; color: #3a2c00; padding: 2px 8px; border-radius: 99px; font-weight: 600; }
@@ -242,7 +243,8 @@ body.previewing { overflow: hidden; }
 .pf-foot .brand { margin-top: 2mm; padding-top: 2mm; border-top: 2px solid var(--gold); font-style: normal; font-weight: 700; letter-spacing: .12em; color: var(--g); font-size: 8pt; }
 
 /* ---------- Yazdırma ---------- */
-@page { size: A4; margin: 0; }
+@page { size: A4; margin: 12mm 0 10mm; }
+@page :first { margin: 0; }
 @media print {
   body { background: #fff; }
   body > *:not(.pf-preview), .pf-toolbar { display: none !important; }
@@ -250,4 +252,8 @@ body.previewing { overflow: hidden; }
   #print-root { padding: 0; zoom: 1 !important; }
   .pf-page { box-shadow: none; margin: 0; width: 210mm; min-height: 296mm; }
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  /* Uzun proformada kart, satır ve toplam kutusu sayfa arasında bölünmesin */
+  .pf-card, .pf-sum, .pf-tbl tr, .pf-meta, .pf-foot { break-inside: avoid; }
+  .pf-sec { break-after: avoid; }
+  .pf-tbl thead { display: table-header-group; }
 }

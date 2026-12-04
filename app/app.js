@@ -694,6 +694,7 @@ function setView(v) {
 function bind() {
   document.querySelectorAll(".tabbar button").forEach((b) => b.addEventListener("click", () => setView(b.dataset.view)));
   $("#fab").addEventListener("click", () => (state.view === "proforma" ? openProforma() : openForm(state.view === "satis" ? "satislar" : "alimlar")));
+  $("#brand-btn").addEventListener("click", () => setView("ozet"));
   bindProforma();
   $("#period").addEventListener("change", (e) => { state.period = e.target.value; renderOzet(); });
   $("#alim-search").addEventListener("input", renderAlimlar);
