@@ -1,0 +1,31 @@
+# Türset Gübre Takip: kurulum
+
+Uygulama iki Excel'in yerini alır: **Alım** (depoya giriş maliyeti) ve **Satış** (kâr takibi).
+Üstüne iki ek getirir: satışta maliyet depodan otomatik gelir ve **Özet** ekranında ürün bazında stok görünür.
+**Excel** düğmesi tüm veriyi eski düzende (Depo Maliyeti, Kâr Takibi, Stok sayfaları) indirir.
+
+`config.js` boşken uygulama **deneme modunda** çalışır: veriler yalnızca o tarayıcıda durur.
+Birden fazla cihazdan ortak kullanım için aşağıdaki iki adım gerekir. İkisi de ücretsizdir.
+
+## 1. Veritabanı (Supabase, ~10 dk)
+
+1. https://supabase.com adresinde hesap aç ve **New project** oluştur (bölge: Frankfurt / eu-central-1).
+2. Soldan **SQL Editor > New query**: `supabase/schema.sql` dosyasının tamamını yapıştır, **Run**.
+3. **Authentication > Sign In / Providers**: "Allow new users to sign up" seçeneğini **kapat**. Böylece yalnızca senin eklediğin kişiler girebilir.
+4. **Authentication > Users > Add user > Create new user**: her kullanıcı için e-posta ve şifre gir ("Auto confirm" işaretli olsun).
+5. **Project Settings > API**: `Project URL` ve `anon public` anahtarını `config.js` içine yapıştır.
+   (anon anahtarı gizli değildir; verileri koruyan, 2. adımdaki giriş zorunluluğudur.)
+
+## 2. Yayına alma (Netlify, ~2 dk)
+
+1. https://app.netlify.com/drop adresini aç.
+2. Bu `app` klasörünü sayfaya sürükle. Birkaç saniyede `https://...netlify.app` adresi verilir.
+3. Telefonda bu adresi aç, sonra tarayıcı menüsünden **Ana ekrana ekle**. Uygulama gibi açılır.
+
+Güncelleme gerekirse klasörü aynı siteye yeniden sürüklemek yeterlidir.
+
+## Not
+
+- Fiyatlar KDV hariç girilir; hesaplar Excel'deki formüllerle birebir aynıdır.
+- Supabase'in ücretsiz planında, proje 1 hafta hiç kullanılmazsa duraklatılır; panelden tek tıkla yeniden açılır. Düzenli kullanımda sorun olmaz.
+- Yedek için ara ara **Excel** düğmesiyle dışa aktarın.

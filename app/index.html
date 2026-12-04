@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#1f5130" />
+  <title>Türset Gübre Takip</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="icon.svg" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Giriş ekranı (yalnızca Supabase bağlıyken) -->
+  <section id="login" class="login" hidden>
+    <form id="login-form" class="login-card">
+      <img src="icon.svg" alt="" width="56" height="56" />
+      <h1>Türset Gübre</h1>
+      <p class="muted">Depo, satış ve kâr takibi</p>
+      <label>E-posta<input name="email" type="email" autocomplete="username" required /></label>
+      <label>Şifre<input name="password" type="password" autocomplete="current-password" required /></label>
+      <button class="btn primary" type="submit">Giriş yap</button>
+      <p id="login-error" class="error" role="alert"></p>
+    </form>
+  </section>
+
+  <div id="app" hidden>
+    <header class="topbar">
+      <div class="brand">
+        <img src="icon.svg" alt="" width="28" height="28" />
+        <span>Türset Gübre</span>
+      </div>
+      <div class="topbar-right">
+        <span id="mode-badge" class="badge" hidden>Deneme modu</span>
+        <button id="export-btn" class="btn ghost small" type="button" title="Excel'e aktar">Excel</button>
+        <button id="logout-btn" class="btn ghost small" type="button" hidden>Çıkış</button>
+      </div>
+    </header>
+
+    <main>
+      <!-- ÖZET -->
+      <section id="view-ozet" class="view">
+        <div class="period">
+          <label for="period">Dönem</label>
+          <select id="period"></select>
+        </div>
+        <div class="kpis" id="kpis"></div>
+        <h2>Stok durumu</h2>
+        <p class="muted small">Depoya giren tondan satılan ton düşülür. Maliyet, o ürünün tüm alımlarının ağırlıklı ortalamasıdır (nakliye ve hammaliye dahil).</p>
+        <div id="stok" class="table-wrap"></div>
+      </section>
+
+      <!-- ALIM -->
+      <section id="view-alim" class="view" hidden>
+        <div class="list-head">
+          <h2>Depoya giriş</h2>
+          <input id="alim-search" type="search" placeholder="Ara: ürün, firma…" />
+        </div>
+        <div id="alim-totals" class="mini-totals"></div>
+        <div id="alim-list" class="list"></div>
+      </section>
+
+      <!-- SATIŞ -->
+      <section id="view-satis" class="view" hidden>
+        <div class="list-head">
+          <h2>Satışlar</h2>
+          <input id="satis-search" type="search" placeholder="Ara: müşteri, ürün…" />
+        </div>
+        <div id="satis-totals" class="mini-totals"></div>
+        <div id="satis-list" class="list"></div>
+      </section>
+    </main>
+
+    <button id="fab" class="fab" type="button" aria-label="Yeni kayıt">+</button>
+
+    <nav class="tabbar">
+      <button data-view="ozet" class="active" type="button"><span class="ico">◧</span>Özet</button>
+      <button data-view="alim" type="button"><span class="ico">↓</span>Alım</button>
+      <button data-view="satis" type="button"><span class="ico">↑</span>Satış</button>
+    </nav>
+  </div>
+
+  <!-- Alım formu -->
+  <dialog id="alim-dialog" class="sheet">
+    <form id="alim-form" method="dialog">
+      <header class="sheet-head">
+        <h3 id="alim-title">Yeni alım</h3>
+        <button type="button" class="btn ghost small" data-close>Kapat</button>
+      </header>
+      <div class="grid">
+        <label>Tarih<input name="tarih" type="date" required /></label>
+        <label>Tedarikçi / Firma<input name="tedarikci" list="dl-tedarikci" autocomplete="off" /></label>
+        <label class="full">Ürün<input name="urun" list="dl-urun" autocomplete="off" required /></label>
+        <label>Miktar (ton)<input name="miktar_ton" inputmode="decimal" required /></label>
+        <label>Alış (TL/ton)<input name="alis_ton" inputmode="decimal" required /></label>
+        <label>Nakliye (TL)<input name="nakliye" inputmode="decimal" /></label>
+        <label>Hammaliye (TL)<input name="hammaliye" inputmode="decimal" /></label>
+        <label>Diğer gider (TL)<input name="diger" inputmode="decimal" /></label>
+        <label class="full">Not<input name="notlar" autocomplete="off" /></label>
+      </div>
+      <p class="muted small">Fiyat ve giderleri KDV hariç girin. Giderler satırın tamamına ait TL tutarıdır.</p>
+      <div id="alim-preview" class="preview"></div>
+      <footer class="sheet-foot">
+        <button type="button" class="btn danger ghost" id="alim-delete" hidden>Sil</button>
+        <button type="submit" class="btn primary">Kaydet</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <!-- Satış formu -->
+  <dialog id="satis-dialog" class="sheet">
+    <form id="satis-form" method="dialog">
+      <header class="sheet-head">
+        <h3 id="satis-title">Yeni satış</h3>
+        <button type="button" class="btn ghost small" data-close>Kapat</button>
+      </header>
+      <div class="grid">
+        <label>Tarih<input name="tarih" type="date" required /></label>
+        <label>Müşteri<input name="musteri" list="dl-musteri" autocomplete="off" /></label>
+        <label class="full">Ürün<input name="urun" list="dl-urun" autocomplete="off" required /></label>
+        <label>Miktar (ton)<input name="miktar_ton" inputmode="decimal" required /></label>
+        <label>Satış (TL/ton)<input name="satis_ton" inputmode="decimal" required /></label>
+        <label>Maliyet (TL/ton)<input name="alis_ton" inputmode="decimal" required />
+          <small id="alis-hint" class="hint"></small></label>
+        <label>Ek gider (TL)<input name="ek_gider" inputmode="decimal" /></label>
+        <label class="full">Not<input name="notlar" autocomplete="off" /></label>
+      </div>
+      <p class="muted small">Ton fiyatlarını KDV hariç yazın. Nakliye vb. satışa ait giderleri yalnızca bir kez girin.</p>
+      <div id="satis-preview" class="preview"></div>
+      <footer class="sheet-foot">
+        <button type="button" class="btn danger ghost" id="satis-delete" hidden>Sil</button>
+        <button type="submit" class="btn primary">Kaydet</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <datalist id="dl-urun"></datalist>
+  <datalist id="dl-tedarikci"></datalist>
+  <datalist id="dl-musteri"></datalist>
+
+  <div id="toast" class="toast" role="status" hidden></div>
+
+  <script src="config.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" defer></script>
+  <script src="app.js" type="module"></script>
+</body>
+</html>

@@ -1,0 +1,3 @@
+# Kaynak Excel dosyaları ve dışa aktarımlar repoya girmez
+*.xlsx
+.playwright-mcp/
