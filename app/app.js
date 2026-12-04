@@ -354,22 +354,16 @@ async function deleteCurrent(table) {
 
 /* ---------------- Excel'e aktarma ---------------- */
 
-function exportExcel() {
-  if (!window.XLSX) { toast("Excel kütüphanesi yüklenemedi, internet bağlantısını kontrol edin.", true); return; }
-  const r2 = (n) => Math.round(n * 100) / 100;
-  const alim = state.alimlar.slice().reverse().map((r) => { const x = calcAlim(r); return {
-    "Tarih": r.tarih, "Tedarikçi / Firma": r.tedarikci, "Ürün adı": r.urun, "Miktar (ton)": r.miktar_ton, "Alış (TL/ton)": r.alis_ton,
-    "Nakliye (TL)": r.nakliye, "Hammaliye (TL)": r.hammaliye, "Diğer gider (TL)": r.diger, "Mal bedeli (TL)": r2(x.mal), "Ek gider (TL)": r2(x.ek),
-    "Depoya maliyet (TL)": r2(x.toplam), "Maliyet (TL/ton)": r2(x.tonMaliyet), "Maliyet (TL/kg)": r2(x.kgMaliyet), "Not": r.notlar }; });
-  const sat = state.satislar.slice().reverse().map((r) => { const x = calcSatis(r); return {
-    "Tarih": r.tarih, "Müşteri": r.musteri, "Ürün": r.urun, "Miktar (ton)": r.miktar_ton, "Alış (TL/ton)": r.alis_ton, "Satış (TL/ton)": r.satis_ton,
-    "Satış toplamı": r2(x.satisToplam), "Mal maliyeti": r2(x.malMaliyet), "Ek gider (TL)": r.ek_gider, "Brüt kâr": r2(x.brut),
-    "Gider sonrası kâr": r2(x.net), "Net kâr / ton": r2(x.netTon), "Kâr marjı (%)": r2(x.marj * 100), "Not": r.notlar }; });
-  const stok = stokTablosu().map((s) => ({ "Ürün": s.urun, "Giren (ton)": s.giren, "Satılan (ton)": s.satilan, "Kalan (ton)": s.kalan, "Ort. maliyet (TL/ton)": r2(s.ortMaliyet) }));
-  const wb = XLSX.utils.book_new();
-  const add = (rows, name) => { const ws = XLSX.utils.json_to_sheet(rows.length ? rows : [{}]); ws["!cols"] = Object.keys(rows[0] || {}).map(() => ({ wch: 16 })); XLSX.utils.book_append_sheet(wb, ws, name); };
-  add(alim, "Depo Maliyeti"); add(sat, "Kâr Takibi"); add(stok, "Stok");
-  XLSX.writeFile(wb, `Turset_Gubre_${today()}.xlsx`);
+// Şablonlarla aynı biçimde dosya (excel.js); kütüphane yalnızca düğmeye basılınca yüklenir
+async function exportExcel() {
+  const btn = $("#export-btn");
+  btn.disabled = true;
+  try {
+    const { excelIndir } = await import("./excel.js");
+    await excelIndir({ alimlar: state.alimlar, satislar: state.satislar, stok: stokTablosu(), calcAlim, calcSatis, dosyaAdi: `Turset_Gubre_Takip_${today()}.xlsx` });
+  } catch (e) {
+    toast("Excel oluşturulamadı: " + (e.message || e), true);
+  } finally { btn.disabled = false; }
 }
 
 /* ---------------- Proforma ---------------- */
