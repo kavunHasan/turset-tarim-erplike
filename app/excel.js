@@ -169,15 +169,110 @@ function karSheet(wb, satislar, calcSatis) {
   return { ws, first, last };
 }
 
-// tur: "alim" -> Depo Maliyeti dosyası, "satis" -> Kâr Takibi dosyası (iki ayrı Excel)
-export async function excelIndir({ tur, kayitlar, calc, dosyaAdi }) {
+/* ---------- Stok Durumu (ürün bazında) + Hareketler ---------- */
+const DURUM_TR = { var: "Stokta", az: "Azaldı", bitti: "Bitti", eksi: "Eksi stok" };
+
+function stokSheet(wb, stok) {
+  const T = { dark: "173B36", mid: "27675A", light: "E7F2E9", inInk: "173B36", inBg: "FFFFFF", outInk: "173B36", outBg: "E7F2E9" };
+  const ws = wb.addWorksheet("Stok Durumu");
+  [26, 12, 13, 13, 13, 11, 17, 18, 17, 18, 18, 13, 30].forEach((w, i) => (ws.getColumn(i + 1).width = w));
+  const first = 9, last = Math.max(first, first + stok.length - 1);
+  const stokta = stok.filter((s) => s.kalan > 0);
+  header(ws, {
+    title: "TÜRSET GÜBRE TARIM | STOK DURUMU", titleAlign: "center", dark: T.dark, mid: T.mid, light: T.light,
+    intro: `Depoya girenlerden satılanlar düşülür. Ortalama maliyet nakliye, hammaliye ve diğer giderler dahildir. Hazırlanma: ${new Date().toLocaleDateString("tr-TR")}`,
+    introColor: "475569", introItalic: true, kpiFmt: "#,##0.###",
+    kpi: [
+      ["Depodaki toplam (ton)", { formula: `SUMIF(E${first}:E${last},">0")`, result: r2(stokta.reduce((t, s) => t + s.kalan, 0)) }],
+      ["Stok değeri (TL)", { formula: `SUM(H${first}:H${last})`, result: r2(stokta.reduce((t, s) => t + s.deger, 0)) }],
+      ["Stoktaki ürün çeşidi", { formula: `COUNTIF(E${first}:E${last},">0")`, result: stokta.length }],
+      ["Gider sonrası kâr (TL)", { formula: `SUM(K${first}:K${last})`, result: r2(stok.reduce((t, s) => t + s.net, 0)) }],
+    ],
+  });
+  ws.getCell("D5").numFmt = "#,##0"; ws.getCell("J5").numFmt = "#,##0.00"; ws.getCell("G5").numFmt = "0";
+  ws.getCell("A5").numFmt = "#,##0.###";
+  ws.mergeCells("A7:M7");
+  Object.assign(ws.getCell("A7"), { value: "Durum: Stokta · Azaldı (gelen malın %20'sinden azı kaldı) · Bitti · Eksi stok (satış alımdan fazla, kayıtları kontrol edin).", font: font("475569"), alignment: { vertical: "middle", wrapText: true } });
+  ws.getRow(7).height = 22;
+  headRow(ws, 8, ["Ürün", "Durum", "Giren (ton)", "Satılan (ton)", "Kalan (ton)", "Kalan %", "Ort. maliyet (TL/ton)", "Stok değeri (TL)", "Ort. satış (TL/ton)", "Satış toplamı (TL)", "Gider sonrası kâr (TL)", "Son alım", "Tedarikçiler"], T.dark, 34);
+  stok.forEach((s, i) => {
+    const n = first + i;
+    const row = ws.getRow(n);
+    row.height = 20;
+    row.getCell(1).value = s.urun;
+    row.getCell(2).value = DURUM_TR[s.durum];
+    row.getCell(3).value = r2(s.giren);
+    row.getCell(4).value = r2(s.satilan);
+    row.getCell(5).value = { formula: `C${n}-D${n}`, result: s.kalan };
+    row.getCell(6).value = { formula: `IF(C${n}=0,"",MAX(0,E${n})/C${n})`, result: s.giren ? Math.max(0, s.kalan) / s.giren : "" };
+    row.getCell(7).value = s.giren ? r2(s.ortMaliyet) : null;
+    row.getCell(8).value = { formula: `IF(OR(G${n}="",E${n}<=0),0,E${n}*G${n})`, result: r2(s.deger) };
+    row.getCell(9).value = s.satilan ? r2(s.ortSatis) : null;
+    row.getCell(10).value = r2(s.ciro);
+    row.getCell(11).value = r2(s.net);
+    row.getCell(12).value = toDate(s.sonAlim);
+    row.getCell(13).value = [...s.tedarikciler].join(", ");
+    const fmts = [null, null, "#,##0.000", "#,##0.000", "#,##0.000", "0%", "#,##0.00", "#,##0.00", "#,##0.00", "#,##0.00", "#,##0.00", "dd.mm.yyyy", null];
+    fmts.forEach((f, j) => styleCell(row.getCell(j + 1), [0, 1, 2, 3, 6, 8, 9, 11, 12].includes(j) ? "in" : "out", f, T));
+    row.getCell(5).font = font(T.dark, { bold: true });
+    const renk = { var: ["E3F1E6", "1F7A3D"], az: ["FBEFD5", "8A5300"], bitti: ["ECEEEB", "6B726D"], eksi: ["FBE4E2", "B3261E"] }[s.durum];
+    row.getCell(2).fill = fill(renk[0]); row.getCell(2).font = font(renk[1], { bold: true });
+    row.getCell(2).alignment = { horizontal: "center" };
+  });
+  if (stok.length) {
+    const red = { font: { color: { argb: "FFB91C1C" }, bold: true } };
+    ws.addConditionalFormatting({ ref: `E${first}:E${last}`, rules: [{ type: "cellIs", operator: "lessThan", formulae: ["0"], style: red }] });
+    ws.addConditionalFormatting({ ref: `K${first}:K${last}`, rules: [{ type: "cellIs", operator: "lessThan", formulae: ["0"], style: red }] });
+    ws.addConditionalFormatting({ ref: `F${first}:F${last}`, rules: [{ type: "dataBar", minLength: 0, maxLength: 100, cfvo: [{ type: "num", value: 0 }, { type: "num", value: 1 }], color: { argb: "FF5FA37A" }, gradient: false }] });
+  }
+  ws.autoFilter = { from: { row: 8, column: 1 }, to: { row: 8, column: 13 } };
+  pageSetup(ws, 8);
+}
+
+function hareketSheet(wb, alimlar, satislar, calcAlim, calcSatis) {
+  const T = { dark: "17483B", mid: "285C4D", light: "E8F2EE", inInk: "263B34", inBg: "FFFFFF", outInk: "17483B", outBg: "EDF5F0" };
+  const ws = wb.addWorksheet("Hareketler");
+  [14, 24, 11, 26, 14, 18, 18, 14].forEach((w, i) => (ws.getColumn(i + 1).width = w));
+  ws.mergeCells("A1:H1");
+  Object.assign(ws.getCell("A1"), { value: "TÜRSET GÜBRE TARIM | STOK HAREKETLERİ", font: font("FFFFFF", { bold: true, size: 16 }), fill: fill(T.dark), alignment: { vertical: "middle", horizontal: "center" } });
+  ws.getRow(1).height = 32;
+  ws.mergeCells("A2:H2");
+  Object.assign(ws.getCell("A2"), { value: "Ürüne göre gruplanmış tüm alım (+) ve satışlar (−). Bakiye, o tarihte depoda kalan miktardır.", font: font(T.dark), fill: fill(T.light), alignment: { vertical: "middle", wrapText: true } });
+  ws.getRow(2).height = 25;
+  headRow(ws, 4, ["Ürün", "Firma / müşteri", "İşlem", "", "Tarih", "Miktar (ton)", "Tutar (TL)", "Bakiye (ton)"], T.dark, 30);
+  ws.getRow(4).getCell(4).value = "Not";
+  const mv = [
+    ...alimlar.map((a) => ({ urun: a.urun, kim: a.tedarikci, islem: "Alım", tarih: a.tarih, ton: +a.miktar_ton, tutar: calcAlim(a).toplam, not: a.notlar, ca: a.created_at })),
+    ...satislar.map((a) => ({ urun: a.urun, kim: a.musteri, islem: "Satış", tarih: a.tarih, ton: -a.miktar_ton, tutar: calcSatis(a).satisToplam, not: a.notlar, ca: a.created_at })),
+  ];
+  const k = (v) => String(v || "").trim().toLocaleLowerCase("tr-TR");
+  mv.sort((a, b) => k(a.urun).localeCompare(k(b.urun), "tr") || (a.tarih || "").localeCompare(b.tarih || "") || (a.ca || "").localeCompare(b.ca || ""));
+  let n = 5, prev = null, bak = 0;
+  for (const m of mv) {
+    if (k(m.urun) !== prev) { prev = k(m.urun); bak = 0; }
+    bak = Math.round((bak + m.ton) * 1000) / 1000;
+    const row = ws.getRow(n++);
+    row.height = 19;
+    [m.urun, m.kim || null, m.islem, m.not || null, toDate(m.tarih), m.ton, r2(m.tutar), bak].forEach((v, i) => (row.getCell(i + 1).value = v));
+    [null, null, null, null, "dd.mm.yyyy", "+#,##0.000;−#,##0.000", "#,##0.00", "#,##0.000"].forEach((f, i) => styleCell(row.getCell(i + 1), i === 7 ? "out" : "in", f, T));
+    row.getCell(3).font = font(m.ton > 0 ? "1F7A3D" : "B3261E", { bold: true });
+    row.getCell(6).font = font(m.ton > 0 ? "1F7A3D" : "B3261E");
+  }
+  ws.autoFilter = { from: { row: 4, column: 1 }, to: { row: 4, column: 8 } };
+  pageSetup(ws, 4);
+  ws.pageSetup.orientation = "portrait";
+}
+
+// tur: "alim" -> Depo Maliyeti, "satis" -> Kâr Takibi, "stok" -> Stok Durumu + Hareketler (ayrı dosyalar)
+export async function excelIndir({ tur, kayitlar, calc, dosyaAdi, ek = {} }) {
   const ExcelJS = await loadExcelJS();
   const wb = new ExcelJS.Workbook();
   wb.creator = "Türset Gübre Takip";
   wb.created = new Date();
   wb.calcProperties = { fullCalcOnLoad: true };
   if (tur === "alim") depoSheet(wb, kayitlar, calc);
-  else karSheet(wb, kayitlar, calc);
+  else if (tur === "satis") karSheet(wb, kayitlar, calc);
+  else { stokSheet(wb, kayitlar); hareketSheet(wb, ek.alimlar, ek.satislar, ek.calcAlim, ek.calcSatis); }
   const buf = await wb.xlsx.writeBuffer();
   const url = URL.createObjectURL(new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
   const a = Object.assign(document.createElement("a"), { href: url, download: dosyaAdi });

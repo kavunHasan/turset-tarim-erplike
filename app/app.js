@@ -465,6 +465,11 @@ async function exportExcel(tur, btn) {
   try {
     const { excelIndir } = await import("./excel.js");
     const alim = tur === "alim";
+    if (tur === "stok") {
+      await excelIndir({ tur, kayitlar: stokTablosu(), dosyaAdi: `Turset_Stok_${today()}.xlsx`,
+        ek: { alimlar: state.alimlar, satislar: state.satislar, calcAlim, calcSatis } });
+      return;
+    }
     await excelIndir({
       tur,
       kayitlar: alim ? state.alimlar : state.satislar,
