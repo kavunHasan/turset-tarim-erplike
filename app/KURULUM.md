@@ -17,13 +17,14 @@ Birden fazla cihazdan ortak kullanım için aşağıdaki iki adım gerekir. İki
 5. **Project Settings > API**: `Project URL` ve `anon public` anahtarını `config.js` içine yapıştır.
    (anon anahtarı gizli değildir; verileri koruyan, 2. adımdaki giriş zorunluluğudur.)
 
-## 2. Yayına alma (Netlify, ~2 dk)
+## 2. Yayın (GitHub Pages, ücretsiz, sınırsız)
 
-1. https://app.netlify.com/drop adresini aç.
-2. Bu `app` klasörünü sayfaya sürükle. Birkaç saniyede `https://...netlify.app` adresi verilir.
-3. Telefonda bu adresi aç, sonra tarayıcı menüsünden **Ana ekrana ekle**. Uygulama gibi açılır.
+Uygulama https://kavunhasan.github.io/turset-tarim-erplike/ adresinde yayındadır.
+`main` dalına her gönderimde `.github/workflows/pages.yml` iş akışı `app` klasörünü otomatik yayınlar (1-2 dk).
+GitHub Pages herkese açık repolarda ücretsizdir; kredi veya yayın sayısı sınırı yoktur.
 
-Güncelleme gerekirse klasörü aynı siteye yeniden sürüklemek yeterlidir.
+Telefonda adresi aç, sonra tarayıcı menüsünden **Ana ekrana ekle**. Uygulama gibi açılır.
+Yeni sürüm telefonlara 10 dakika içinde yansır (GitHub Pages dosyaları kısa süre önbellekte tutar).
 
 ## Proforma
 
