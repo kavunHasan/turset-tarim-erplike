@@ -387,3 +387,32 @@ input:focus, select:focus { outline-color: var(--gold); }
 .sec { color: var(--brand); font-family: var(--serif); text-transform: none; font-size: 16px; letter-spacing: 0; }
 .login { background: var(--brand); background-image: radial-gradient(circle at 50% -20%, rgba(201,162,74,.25), transparent 60%); }
 .login-card { background: var(--card); }
+
+/* ---------- Pencereler: başlık ve Kaydet her zaman görünür, telefonda tam ekran ---------- */
+dialog.sheet { overflow-y: auto; overscroll-behavior: contain; }
+.sheet form, .sheet-body { display: flex; flex-direction: column; min-height: 100%; padding-top: 0; padding-bottom: 0; }
+.sheet-head {
+  position: sticky; top: 0; z-index: 3; background: var(--bg);
+  margin: 0 -16px 12px; padding: 14px 16px 12px; border-bottom: 1px solid var(--line);
+}
+.sheet-foot {
+  position: sticky; bottom: 0; z-index: 3; background: var(--bg);
+  margin: 14px -16px 0; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line);
+}
+.sheet-body { padding-bottom: calc(16px + env(safe-area-inset-bottom)); }
+body:has(dialog[open]) { overflow: hidden; }
+.pf-line input { font-size: 16px; }
+select, textarea, .grid select { font-size: 16px; }
+
+@media (max-width: 600px) {
+  dialog.sheet, dialog.sheet.wide {
+    position: fixed; inset: 0; margin: 0; width: 100%; max-width: 100%;
+    height: 100%; height: 100dvh; max-height: 100%; max-height: 100dvh; border-radius: 0;
+  }
+  .sheet-head { padding-top: calc(12px + env(safe-area-inset-top)); }
+  .sheet-head h3 { font-size: 20px; }
+  .sheet-foot .btn { flex: 1; padding: 13px 16px; }
+  .sheet-foot .btn.primary { min-width: 0; }
+  .preview { grid-template-columns: 1fr; }
+  .grid { gap: 10px; }
+}
