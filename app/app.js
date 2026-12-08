@@ -107,24 +107,44 @@ function stokTablosu() {
   const m = new Map();
   const get = (urun) => {
     const k = key(urun);
-    if (!m.has(k)) m.set(k, { urun: String(urun).trim(), giren: 0, maliyet: 0, satilan: 0, sonAlim: "" });
+    if (!m.has(k)) m.set(k, { key: k, urun: String(urun).trim(), giren: 0, maliyet: 0, satilan: 0, sonAlim: "", sonTedarikci: "", sonSatis: "",
+      alimSayisi: 0, satisSayisi: 0, ciro: 0, net: 0, tedarikciler: new Set(), musteriler: new Set() });
     return m.get(k);
   };
   for (const a of state.alimlar) {
     const s = get(a.urun);
     s.giren += +a.miktar_ton;
     s.maliyet += calcAlim(a).toplam;
-    if (a.tarih > s.sonAlim) s.sonAlim = a.tarih;
+    s.alimSayisi++;
+    if (a.tedarikci) s.tedarikciler.add(a.tedarikci.trim());
+    if (a.tarih > s.sonAlim) { s.sonAlim = a.tarih; s.sonTedarikci = a.tedarikci || ""; }
   }
-  for (const r of state.satislar) get(r.urun).satilan += +r.miktar_ton;
+  for (const r of state.satislar) {
+    const s = get(r.urun);
+    const x = calcSatis(r);
+    s.satilan += +r.miktar_ton;
+    s.satisSayisi++;
+    s.ciro += x.satisToplam;
+    s.net += x.net;
+    if (r.musteri) s.musteriler.add(r.musteri.trim());
+    if (r.tarih > s.sonSatis) s.sonSatis = r.tarih;
+  }
   return [...m.values()]
-    .map((s) => ({ ...s, kalan: s.giren - s.satilan, ortMaliyet: s.giren ? s.maliyet / s.giren : 0 }))
+    .map((s) => {
+      const kalan = Math.round((s.giren - s.satilan) * 1000) / 1000;
+      const ortMaliyet = s.giren ? s.maliyet / s.giren : 0;
+      const oran = s.giren ? Math.max(0, kalan) / s.giren : 0;
+      const durum = kalan < 0 ? "eksi" : kalan === 0 ? "bitti" : s.giren && oran <= 0.2 ? "az" : "var";
+      return { ...s, kalan, ortMaliyet, oran, durum, deger: Math.max(0, kalan) * ortMaliyet, ortSatis: s.satilan ? s.ciro / s.satilan : 0 };
+    })
     .sort((a, b) => b.kalan - a.kalan || a.urun.localeCompare(b.urun, "tr"));
 }
 
+const DURUM = { var: "Stokta", az: "Azaldı", bitti: "Bitti", eksi: "Eksi stok" };
+
 /* ---------------- Durum ---------------- */
 
-const state = { alimlar: [], satislar: [], proformalar: [], ayarlar: {}, proformaHata: "", view: "ozet", period: "all" };
+const state = { alimlar: [], satislar: [], proformalar: [], ayarlar: {}, proformaHata: "", view: "ozet", period: "all", stokFiltre: "all", stokDetay: null };
 
 async function loadProforma() {
   // Proforma tabloları ayrı kurulur; yoksa diğer ekranlar yine çalışsın
@@ -159,6 +179,8 @@ function render() {
   renderPeriods();
   renderDatalists();
   renderOzet();
+  renderStok();
+  if (state.stokDetay && $("#stok-dialog").open) renderStokDetay();
   renderAlimlar();
   renderSatislar();
   renderProformalar();
@@ -205,6 +227,89 @@ function renderOzet() {
         <td class="r ${s.kalan < 0 ? "neg" : ""}"><strong>${fmtNum.format(s.kalan)}</strong></td><td class="r">${s.giren ? fmtTL2.format(s.ortMaliyet) : "–"}</td></tr>`).join("") +
       `</tbody></table>`
     : empty("Henüz kayıt yok. Sağ alttaki + ile ilk alımı ekleyin.");
+}
+
+/* ---------------- Stok ekranı ---------------- */
+
+const dateTxt = (d) => (d ? fmtDate.format(new Date(d + "T12:00")) : "–");
+
+function renderStok() {
+  const all = stokTablosu();
+  const stokta = all.filter((s) => s.kalan > 0);
+  const kpi = (label, value, sub = "", cls = "") => `<div class="kpi ${cls}"><span>${label}</span><strong>${value}</strong>${sub ? `<em>${sub}</em>` : ""}</div>`;
+  const azalan = all.filter((s) => s.durum === "az").length;
+  const eksi = all.filter((s) => s.durum === "eksi").length;
+  $("#stok-kpis").innerHTML = all.length
+    ? kpi("Depodaki toplam", `${fmtNum.format(stokta.reduce((t, s) => t + s.kalan, 0))} ton`) +
+      kpi("Stok değeri", fmtTL.format(stokta.reduce((t, s) => t + s.deger, 0)), "ortalama maliyetten") +
+      kpi("Stoktaki ürün", `${stokta.length} / ${all.length}`, "çeşit") +
+      kpi(eksi ? "Eksi stok" : "Azalan", String(eksi || azalan), eksi ? "satış alımdan fazla" : "%20'nin altına inen", eksi ? "neg" : azalan ? "warn" : "")
+    : "";
+  $("#stok-sub").textContent = all.length ? `${all.length} ürün` : "";
+
+  const q = key($("#stok-search").value);
+  const f = state.stokFiltre;
+  const rows = all.filter((s) =>
+    (f === "all" || (f === "var" && s.kalan > 0) || (f === "az" && s.durum === "az") || (f === "bitti" && s.kalan <= 0)) &&
+    (!q || s.key.includes(q) || [...s.tedarikciler].some((t) => key(t).includes(q))));
+  document.querySelectorAll("#stok-filter button").forEach((b) => b.classList.toggle("active", b.dataset.f === f));
+
+  $("#stok-list").innerHTML = rows.length
+    ? rows.map((s) => `<button class="stok-card st-${s.durum}" type="button" data-urun="${esc(s.key)}">
+        <div class="sc-top"><strong class="sc-name">${esc(s.urun)}</strong><span class="pill st-${s.durum}">${DURUM[s.durum]}</span></div>
+        <div class="sc-qty"><b>${fmtNum.format(s.kalan)}</b><span>ton ${s.kalan < 0 ? "eksik" : "kaldı"}</span></div>
+        <div class="bar" title="Kalan / giren"><i style="width:${Math.round(s.oran * 100)}%"></i></div>
+        <div class="sc-flow"><span>Giren <b>${fmtNum.format(s.giren)}</b></span><span>Satılan <b>${fmtNum.format(s.satilan)}</b></span><span>%${Math.round(s.oran * 100)} kaldı</span></div>
+        <dl class="sc-stats">
+          <div><dt>Ort. maliyet</dt><dd>${s.giren ? fmtTL.format(s.ortMaliyet) + "<small>/ton</small>" : "–"}</dd></div>
+          <div><dt>Stok değeri</dt><dd>${s.kalan > 0 && s.giren ? fmtTL.format(s.deger) : "–"}</dd></div>
+        </dl>
+        <div class="sc-foot">${s.sonAlim ? `Son alım ${dateTxt(s.sonAlim)}${s.sonTedarikci ? " · " + esc(s.sonTedarikci) : ""}` : "Alım kaydı yok"}</div>
+      </button>`).join("")
+    : empty(all.length ? "Bu filtreye uyan ürün yok." : "Henüz ürün yok. Sağ alttaki + ile ilk alımı ekleyin; ürün burada otomatik görünür.");
+}
+
+function openStok(k) {
+  state.stokDetay = k;
+  renderStokDetay();
+  if (!$("#stok-dialog").open) $("#stok-dialog").showModal();
+}
+
+function renderStokDetay() {
+  const s = stokTablosu().find((x) => x.key === state.stokDetay);
+  if (!s) { $("#stok-dialog").close(); return; }
+  $("#stok-d-title").innerHTML = `${esc(s.urun)} <span class="pill st-${s.durum}">${DURUM[s.durum]}</span>`;
+  const st = (label, value, cls = "") => `<div class="${cls}"><dt>${label}</dt><dd>${value}</dd></div>`;
+  // Hareketler: bakiye eskiden yeniye hesaplanır, liste yeniden eskiye gösterilir
+  const mv = [
+    ...state.alimlar.filter((a) => key(a.urun) === s.key).map((a) => ({ t: "alimlar", r: a, ton: +a.miktar_ton, kim: a.tedarikci, tutar: calcAlim(a).toplam })),
+    ...state.satislar.filter((a) => key(a.urun) === s.key).map((a) => ({ t: "satislar", r: a, ton: -a.miktar_ton, kim: a.musteri, tutar: calcSatis(a).satisToplam, net: calcSatis(a).net })),
+  ].sort((a, b) => (a.r.tarih || "").localeCompare(b.r.tarih || "") || (a.r.created_at || "").localeCompare(b.r.created_at || ""));
+  let bak = 0;
+  mv.forEach((m) => (m.bakiye = bak = Math.round((bak + m.ton) * 1000) / 1000));
+  mv.reverse();
+  $("#stok-d-body").innerHTML = `
+    <div class="sd-hero">
+      <span>Kalan</span><b class="${s.kalan < 0 ? "neg" : ""}">${fmtNum.format(s.kalan)} <small>ton</small></b>
+      <div class="bar big st-${s.durum}"><i style="width:${Math.round(s.oran * 100)}%"></i></div>
+      <p class="muted small">${fmtNum.format(s.giren)} ton girdi, ${fmtNum.format(s.satilan)} ton satıldı.</p>
+    </div>
+    <dl class="sd-stats">
+      ${st("Ort. maliyet", s.giren ? fmtTL2.format(s.ortMaliyet) + "/ton" : "–")}
+      ${st("Stok değeri", s.kalan > 0 ? fmtTL.format(s.deger) : "–")}
+      ${st("Ort. satış fiyatı", s.satilan ? fmtTL2.format(s.ortSatis) + "/ton" : "–")}
+      ${st("Satış toplamı", fmtTL.format(s.ciro))}
+      ${st("Gider sonrası kâr", fmtTL.format(s.net), s.net < 0 ? "neg" : s.net > 0 ? "pos" : "")}
+      ${st("Son satış", dateTxt(s.sonSatis))}
+    </dl>
+    ${s.tedarikciler.size ? `<p class="sd-tags"><span>Tedarikçiler</span>${[...s.tedarikciler].map((t) => `<i>${esc(t)}</i>`).join("")}</p>` : ""}
+    ${s.musteriler.size ? `<p class="sd-tags"><span>Müşteriler</span>${[...s.musteriler].map((t) => `<i>${esc(t)}</i>`).join("")}</p>` : ""}
+    <h4 class="sec">Hareketler <span class="muted small">(${s.alimSayisi} alım, ${s.satisSayisi} satış)</span></h4>
+    <div class="mv-list">${mv.map((m) => `<button class="row mv ${m.ton > 0 ? "in" : "out"}" type="button" data-table="${m.t}" data-id="${m.r.id}">
+        <span class="mv-ico">${m.ton > 0 ? "↓" : "↑"}</span>
+        <div class="row-main"><strong>${m.ton > 0 ? "Alım" : "Satış"} · ${esc(m.kim || "—")}</strong><span class="muted">${dateTxt(m.r.tarih)} · ${fmtTL.format(m.tutar)}${m.net != null ? ` · <span class="${m.net < 0 ? "neg" : "pos"}">${fmtTL.format(m.net)} kâr</span>` : ""}</span></div>
+        <div class="row-side"><strong class="${m.ton > 0 ? "pos" : "neg"}">${m.ton > 0 ? "+" : "−"}${fmtNum.format(Math.abs(m.ton))} t</strong><span class="muted">Bakiye ${fmtNum.format(m.bakiye)}</span></div>
+      </button>`).join("")}</div>`;
 }
 
 function matches(r, q, fields) {
@@ -698,8 +803,14 @@ function bind() {
   bindProforma();
   $("#period").addEventListener("change", (e) => { state.period = e.target.value; renderOzet(); });
   $("#alim-search").addEventListener("input", renderAlimlar);
+  $("#stok-search").addEventListener("input", renderStok);
+  $("#stok-filter").addEventListener("click", (e) => { const b = e.target.closest("[data-f]"); if (b) { state.stokFiltre = b.dataset.f; renderStok(); } });
+  $("#goto-stok").addEventListener("click", () => setView("stok"));
+  $("#stok-dialog").addEventListener("close", () => (state.stokDetay = null));
   $("#satis-search").addEventListener("input", renderSatislar);
   document.addEventListener("click", (e) => {
+    const card = e.target.closest(".stok-card[data-urun]");
+    if (card) openStok(card.dataset.urun);
     const row = e.target.closest(".row[data-id]");
     if (row && row.dataset.table === "proformalar") openProforma(state.proformalar.find((r) => r.id === row.dataset.id));
     else if (row) openForm(row.dataset.table, state[row.dataset.table].find((r) => r.id === row.dataset.id));

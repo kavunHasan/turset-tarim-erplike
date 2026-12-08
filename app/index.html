@@ -43,9 +43,26 @@
           <select id="period"></select>
         </div>
         <div class="kpis" id="kpis"></div>
-        <h2>Stok durumu</h2>
+        <div class="list-head ozet-stok-head"><h2>Stok durumu</h2><button type="button" class="btn ghost small" id="goto-stok">Stok ekranı ›</button></div>
         <p class="muted small">Depoya giren tondan satılan ton düşülür. Maliyet, o ürünün tüm alımlarının ağırlıklı ortalamasıdır (nakliye ve hammaliye dahil).</p>
         <div id="stok" class="table-wrap"></div>
+      </section>
+
+      <!-- STOK -->
+      <section id="view-stok" class="view" hidden>
+        <div class="list-head">
+          <h2>Stok</h2>
+          <span class="muted small" id="stok-sub"></span>
+        </div>
+        <div id="stok-kpis" class="stok-kpis"></div>
+        <input id="stok-search" type="search" placeholder="Ara: ürün, tedarikçi…" class="search-full" />
+        <div class="chips" id="stok-filter" role="tablist">
+          <button type="button" data-f="all" class="active">Tümü</button>
+          <button type="button" data-f="var">Stokta</button>
+          <button type="button" data-f="az">Azalan</button>
+          <button type="button" data-f="bitti">Biten</button>
+        </div>
+        <div id="stok-list" class="stok-grid"></div>
       </section>
 
       <!-- ALIM -->
@@ -84,6 +101,7 @@
 
     <nav class="tabbar">
       <button data-view="ozet" class="active" type="button"><span class="ico">◧</span>Özet</button>
+      <button data-view="stok" type="button"><span class="ico">▦</span>Stok</button>
       <button data-view="alim" type="button"><span class="ico">↓</span>Alım</button>
       <button data-view="satis" type="button"><span class="ico">↑</span>Satış</button>
       <button data-view="proforma" type="button"><span class="ico">▤</span>Proforma</button>
@@ -192,6 +210,17 @@
         <button type="submit" class="btn primary">Kaydet</button>
       </footer>
     </form>
+  </dialog>
+
+  <!-- Ürün stok detayı -->
+  <dialog id="stok-dialog" class="sheet">
+    <div class="sheet-body">
+      <header class="sheet-head">
+        <h3 id="stok-d-title">Ürün</h3>
+        <button type="button" class="btn ghost small" data-close>Kapat</button>
+      </header>
+      <div id="stok-d-body"></div>
+    </div>
   </dialog>
 
   <!-- Firma bilgileri -->

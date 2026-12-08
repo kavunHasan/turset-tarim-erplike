@@ -1,7 +1,7 @@
 # Türset Gübre Takip: kurulum
 
 Uygulama iki Excel'in yerini alır: **Alım** (depoya giriş maliyeti) ve **Satış** (kâr takibi).
-Üstüne iki ek getirir: satışta maliyet depodan otomatik gelir ve **Özet** ekranında ürün bazında stok görünür.
+Üstüne iki ek getirir: satışta maliyet depodan otomatik gelir ve **Stok** ekranında her ürünün kalan tonu, ortalama maliyeti, stok değeri ve alım/satış geçmişi görünür.
 **Alım** ve **Satış** sayfalarındaki **Excel indir** düğmeleri, verileri firmanın eski Excel düzeninde ayrı ayrı iki dosya olarak indirir.
 
 `config.js` boşken uygulama **deneme modunda** çalışır: veriler yalnızca o tarayıcıda durur.
