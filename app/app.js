@@ -794,17 +794,33 @@ function toast(msg, err) {
   clearTimeout(toastTimer); toastTimer = setTimeout(() => (t.hidden = true), err ? 5000 : 2200);
 }
 
+// Telefonda sol menü çekmece gibi açılır
+function openMenu() {
+  document.body.classList.add("menu-open");
+  $("#sb-backdrop").hidden = false;
+  $("#menu-btn").setAttribute("aria-expanded", "true");
+}
+function closeMenu() {
+  document.body.classList.remove("menu-open");
+  $("#sb-backdrop").hidden = true;
+  $("#menu-btn").setAttribute("aria-expanded", "false");
+}
+
 function setView(v) {
   state.view = v;
   document.querySelectorAll(".view").forEach((s) => (s.hidden = s.id !== "view-" + v));
-  document.querySelectorAll(".tabbar button").forEach((b) => b.classList.toggle("active", b.dataset.view === v));
+  document.querySelectorAll(".side-nav .nav-item").forEach((b) => b.classList.toggle("active", b.dataset.view === v));
+  closeMenu();
   window.scrollTo(0, 0);
 }
 
 function bind() {
-  document.querySelectorAll(".tabbar button").forEach((b) => b.addEventListener("click", () => setView(b.dataset.view)));
+  document.querySelectorAll(".side-nav .nav-item").forEach((b) => b.addEventListener("click", () => setView(b.dataset.view)));
+  $("#menu-btn").addEventListener("click", () => (document.body.classList.contains("menu-open") ? closeMenu() : openMenu()));
+  $("#sb-backdrop").addEventListener("click", closeMenu);
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeMenu(); });
   $("#fab").addEventListener("click", () => (state.view === "proforma" ? openProforma() : openForm(state.view === "satis" ? "satislar" : "alimlar")));
-  $("#brand-btn").addEventListener("click", () => setView("ozet"));
+  document.querySelectorAll(".to-ozet").forEach((b) => b.addEventListener("click", () => setView("ozet")));
   bindProforma();
   $("#period").addEventListener("change", (e) => { state.period = e.target.value; renderOzet(); });
   $("#alim-search").addEventListener("input", renderAlimlar);

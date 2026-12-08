@@ -3,8 +3,8 @@
   "short_name": "Türset",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#f5f3ee",
-  "theme_color": "#1f5130",
+  "background_color": "#f6f1e4",
+  "theme_color": "#24402E",
   "lang": "tr",
   "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
 }

@@ -1,15 +1,20 @@
 :root {
-  --bg: #f5f3ee;
-  --card: #ffffff;
-  --ink: #1d2420;
-  --muted: #6b726d;
-  --line: #e4e0d6;
-  --brand: #1f5130;
-  --brand-2: #2e6b42;
-  --pos: #1f7a3d;
-  --neg: #b3261e;
+  /* Toprak ve buğday teması */
+  --bg: #f6f1e4;
+  --card: #fffdf7;
+  --ink: #22302a;
+  --muted: #7a7363;
+  --line: #e7dcc3;
+  --brand: #24402e;
+  --brand-2: #3e6b4a;
+  --gold: #c9a24a;
+  --gold-soft: #f3e6c4;
+  --pos: #2f7a45;
+  --neg: #b3361e;
   --radius: 14px;
-  --shadow: 0 1px 2px rgba(0,0,0,.05), 0 4px 14px rgba(0,0,0,.04);
+  --shadow: 0 1px 2px rgba(74,58,20,.06), 0 6px 18px rgba(74,58,20,.06);
+  --serif: "Fraunces", "Iowan Old Style", Georgia, "Times New Roman", serif;
+  --side: 236px;
   color-scheme: light;
 }
 * { box-sizing: border-box; }
@@ -20,27 +25,66 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 [hidden] { display: none !important; }
-h1, h2, h3 { margin: 0; font-weight: 650; letter-spacing: -.01em; }
-h2 { font-size: 17px; margin: 22px 0 6px; }
+h1, h2, h3 { margin: 0; font-weight: 600; letter-spacing: -.01em; font-family: var(--serif); }
+h2 { font-size: 21px; margin: 22px 0 6px; color: var(--brand); }
+h3 { font-size: 18px; color: var(--brand); }
 .muted { color: var(--muted); }
 .small { font-size: 13px; }
 .pos { color: var(--pos); }
 .neg { color: var(--neg); }
 
-/* Üst bar */
-.topbar {
-  position: sticky; top: 0; z-index: 5;
-  display: flex; align-items: center; justify-content: space-between;
-  padding: calc(10px + env(safe-area-inset-top)) 16px 10px;
-  background: var(--brand); color: #fff;
+/* Sol menü */
+.sidebar {
+  position: fixed; inset: 0 auto 0 0; z-index: 30; width: var(--side);
+  display: flex; flex-direction: column;
+  padding: calc(22px + env(safe-area-inset-top)) 14px calc(16px + env(safe-area-inset-bottom));
+  background: var(--brand); color: #eadfc2;
+  background-image: radial-gradient(circle at 20% -10%, rgba(201,162,74,.18), transparent 55%);
 }
-.brand { display: flex; align-items: center; gap: 10px; font-weight: 650; font-size: 17px; }
-#brand-btn { background: none; border: 0; padding: 0; margin: 0; color: inherit; font-family: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-.topbar-right { display: flex; align-items: center; gap: 6px; }
-.topbar .btn.ghost { color: #fff; border-color: rgba(255,255,255,.35); }
-.badge { font-size: 12px; background: #f2c14e; color: #3a2c00; padding: 2px 8px; border-radius: 99px; font-weight: 600; }
+.side-brand {
+  display: grid; grid-template-columns: auto 1fr; column-gap: 10px; align-items: center; text-align: left;
+  background: none; border: 0; padding: 4px 8px; color: inherit; cursor: pointer; font: inherit;
+}
+.side-brand .wheat { grid-row: span 2; width: 38px; height: 38px; color: var(--gold); }
+.sb-name { font-family: var(--serif); font-size: 24px; font-weight: 600; letter-spacing: .06em; color: #f1dfa9; line-height: 1; }
+.sb-sub { font-size: 10.5px; letter-spacing: .28em; color: #c9b98f; margin-top: 4px; }
+.sb-rule { height: 1px; margin: 18px 8px 14px; background: linear-gradient(90deg, var(--gold), rgba(201,162,74,0)); }
+.side-nav { display: flex; flex-direction: column; gap: 3px; }
+.nav-item {
+  display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; cursor: pointer;
+  font: inherit; font-size: 15px; font-weight: 500; color: #e3d9bf;
+  background: none; border: 0; border-radius: 10px; padding: 10px 12px; transition: background .15s, color .15s;
+}
+.nav-item:hover { background: rgba(255,255,255,.07); color: #fff; }
+.nav-item.active { background: var(--gold); color: var(--brand); font-weight: 650; box-shadow: 0 2px 10px rgba(0,0,0,.18); }
+.ni-ico { width: 21px; height: 21px; flex-shrink: 0; }
+.sb-foot { margin-top: auto; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; padding: 0 8px; }
+.sb-logout { font: inherit; font-size: 14px; color: #e3d9bf; background: none; border: 1px solid rgba(234,223,194,.3); border-radius: 9px; padding: 6px 12px; cursor: pointer; }
+.sb-logout:hover { border-color: var(--gold); color: #fff; }
+.sb-copy { margin: 0; font-size: 12px; color: #a99d7d; font-family: var(--serif); font-style: italic; }
+.badge { font-size: 12px; background: var(--gold); color: #2d2410; padding: 2px 9px; border-radius: 99px; font-weight: 600; }
+.sb-backdrop { position: fixed; inset: 0; z-index: 25; background: rgba(28,34,24,.45); }
 
-main { max-width: 820px; margin: 0 auto; padding: 14px 14px calc(110px + env(safe-area-inset-bottom)); }
+/* Telefonda üst çubuk */
+.topbar {
+  position: sticky; top: 0; z-index: 5; display: none; align-items: center; gap: 6px;
+  padding: calc(8px + env(safe-area-inset-top)) 10px 8px; background: var(--brand); color: #f1dfa9;
+}
+.menu-btn { display: grid; place-items: center; width: 42px; height: 42px; border: 0; border-radius: 10px; background: rgba(255,255,255,.08); color: #f1dfa9; cursor: pointer; }
+.topbar .brand { display: flex; align-items: center; gap: 8px; background: none; border: 0; padding: 0; color: inherit; cursor: pointer; font-family: var(--serif); font-size: 19px; font-weight: 600; letter-spacing: .06em; }
+.topbar .brand .wheat { width: 26px; height: 26px; color: var(--gold); }
+.topbar .brand em { font-style: normal; font-family: system-ui, sans-serif; font-size: 10px; letter-spacing: .22em; color: #c9b98f; margin-left: 4px; font-weight: 500; }
+
+main { max-width: 860px; margin: 0 auto; padding: 22px 22px calc(100px + env(safe-area-inset-bottom)); }
+#app > main { margin-left: max(var(--side), calc(var(--side) + (100vw - var(--side) - 860px) / 2)); }
+
+@media (max-width: 899px) {
+  .topbar { display: flex; }
+  .sidebar { transform: translateX(-102%); transition: transform .25s ease; box-shadow: 6px 0 30px rgba(0,0,0,.25); }
+  body.menu-open .sidebar { transform: none; }
+  body.menu-open { overflow: hidden; }
+  #app > main { margin-left: auto; padding: 14px 14px calc(100px + env(safe-area-inset-bottom)); }
+}
 
 /* Butonlar */
 .btn {
@@ -170,22 +214,10 @@ input.invalid { border-color: var(--neg); background: #fff5f4; }
 .mv.in .mv-ico { background: #e3f1e6; color: var(--pos); }
 .mv.out .mv-ico { background: #fbe4e2; color: var(--neg); }
 
-/* Alt menü */
-.tabbar {
-  position: fixed; left: 0; right: 0; bottom: 0; z-index: 5;
-  display: flex; background: #fff; border-top: 1px solid var(--line);
-  padding-bottom: env(safe-area-inset-bottom);
-}
-.tabbar button {
-  flex: 1; font: inherit; font-size: 12px; font-weight: 600; color: var(--muted);
-  background: none; border: 0; padding: 8px 0 10px; display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: pointer;
-}
-.tabbar .ico { font-size: 18px; line-height: 1.2; }
-.tabbar button.active { color: var(--brand); }
 .fab {
-  position: fixed; right: 18px; bottom: calc(76px + env(safe-area-inset-bottom)); z-index: 6;
+  position: fixed; right: 20px; bottom: calc(22px + env(safe-area-inset-bottom)); z-index: 6;
   width: 58px; height: 58px; border-radius: 50%; border: 0; cursor: pointer;
-  background: var(--brand); color: #fff; font-size: 32px; line-height: 1; box-shadow: 0 6px 20px rgba(31,81,48,.35);
+  background: var(--brand); color: #f1dfa9; font-size: 32px; line-height: 1; box-shadow: 0 6px 20px rgba(36,64,46,.35), inset 0 0 0 2px var(--gold);
 }
 
 /* Form penceresi */
@@ -224,8 +256,8 @@ dialog.sheet::backdrop { background: rgba(20,25,22,.45); }
 
 /* Bildirim */
 .toast {
-  position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(150px + env(safe-area-inset-bottom)); z-index: 20;
-  background: #1d2420; color: #fff; padding: 10px 16px; border-radius: 10px; font-size: 14px; max-width: 90vw;
+  position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(96px + env(safe-area-inset-bottom)); z-index: 40;
+  background: var(--brand); color: #f6eccd; padding: 10px 16px; border-radius: 10px; font-size: 14px; max-width: 90vw;
 }
 .toast.err { background: var(--neg); }
 
@@ -257,7 +289,7 @@ textarea { font: inherit; font-size: 16px; color: var(--ink); background: #fff; 
 
 /* ---------- Proforma: önizleme ---------- */
 body.previewing { overflow: hidden; }
-.pf-preview { position: fixed; inset: 0; z-index: 30; background: #d9dcd8; overflow: auto; }
+.pf-preview { position: fixed; inset: 0; z-index: 50; background: #d9dcd8; overflow: auto; }
 .pf-toolbar {
   position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 10px;
   padding: calc(10px + env(safe-area-inset-top)) 14px 10px; background: #fff; border-bottom: 1px solid var(--line);
@@ -328,3 +360,30 @@ body.previewing { overflow: hidden; }
   .pf-tbl thead { display: table-header-group; }
 }
 .sec .small { text-transform: none; letter-spacing: 0; font-weight: 400; }
+
+/* ---------- Toprak ve buğday: ince ayarlar ---------- */
+.kpi strong, .sc-qty b, .sd-hero b { font-family: var(--serif); font-weight: 600; }
+.kpi strong { font-size: 22px; color: var(--brand); }
+.kpi { border: 1px solid var(--line); }
+.kpi.pos strong { color: var(--pos); }
+.kpi.neg strong { color: var(--neg); }
+.kpi.warn strong { color: #a5650a; }
+.row, .stok-card, .table-wrap { border: 1px solid var(--line); }
+.stok-card { border-left: 4px solid var(--accent); }
+.row:hover, .stok-card:hover { outline: 0; border-color: #d8c79c; }
+.stok-card.st-var, .bar.st-var { --accent: var(--brand-2); }
+.st-az { --accent: var(--gold); }
+.sc-name { font-family: var(--serif); font-size: 18px; color: var(--brand); }
+.btn.primary { background: var(--brand); color: #f6eccd; }
+.btn.primary:hover { background: var(--brand-2); }
+.btn.ghost { border-color: var(--line); background: var(--card); }
+.chips button { background: var(--card); }
+.chips button.active { background: var(--brand); border-color: var(--brand); color: #f1dfa9; }
+input, select { background: var(--card); }
+input:focus, select:focus { outline-color: var(--gold); }
+.tbl th { color: var(--muted); background: #f8f2e3; }
+.bar { background: #ece3cc; }
+.mini-totals { color: var(--muted); }
+.sec { color: var(--brand); font-family: var(--serif); text-transform: none; font-size: 16px; letter-spacing: 0; }
+.login { background: var(--brand); background-image: radial-gradient(circle at 50% -20%, rgba(201,162,74,.25), transparent 60%); }
+.login-card { background: var(--card); }

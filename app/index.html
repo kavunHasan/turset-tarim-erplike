@@ -3,11 +3,14 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="theme-color" content="#1f5130" />
+  <meta name="theme-color" content="#24402E" />
   <title>Türset Gübre Takip</title>
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" href="icon.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="icon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&display=swap" />
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
@@ -24,16 +27,36 @@
   </section>
 
   <div id="app" hidden>
+    <!-- Telefonda üst çubuk: menü düğmesi + logo -->
     <header class="topbar">
-      <button id="brand-btn" class="brand" type="button" title="Özete dön">
-        <img src="icon.svg" alt="" width="28" height="28" />
-        <span>Türset Gübre</span>
+      <button id="menu-btn" class="menu-btn" type="button" aria-label="Menüyü aç" aria-controls="sidebar" aria-expanded="false">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
       </button>
-      <div class="topbar-right">
-        <span id="mode-badge" class="badge" hidden>Deneme modu</span>
-        <button id="logout-btn" class="btn ghost small" type="button" hidden>Çıkış</button>
-      </div>
+      <button class="brand to-ozet" type="button" title="Özete dön"><svg class="wheat" viewBox="0 0 40 40" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M20 37V9"/><path d="M20 14c-4-1-6-4-6-8 4 1 6 4 6 8zM20 14c4-1 6-4 6-8-4 1-6 4-6 8zM20 21c-4-1-6-4-6-8 4 1 6 4 6 8zM20 21c4-1 6-4 6-8-4 1-6 4-6 8zM20 28c-4-1-6-4-6-8 4 1 6 4 6 8zM20 28c4-1 6-4 6-8-4 1-6 4-6 8z"/></g></svg><span>TÜRSET <em>GÜBRE TARIM</em></span></button>
     </header>
+
+    <!-- Sol menü (bilgisayarda sabit, telefonda soldan açılır) -->
+    <aside id="sidebar" class="sidebar">
+      <button id="brand-btn" class="side-brand to-ozet" type="button" title="Özete dön">
+        <svg class="wheat" viewBox="0 0 40 40" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M20 37V9"/><path d="M20 14c-4-1-6-4-6-8 4 1 6 4 6 8zM20 14c4-1 6-4 6-8-4 1-6 4-6 8zM20 21c-4-1-6-4-6-8 4 1 6 4 6 8zM20 21c4-1 6-4 6-8-4 1-6 4-6 8zM20 28c-4-1-6-4-6-8 4 1 6 4 6 8zM20 28c4-1 6-4 6-8-4 1-6 4-6 8z"/></g></svg>
+        <span class="sb-name">TÜRSET</span>
+        <span class="sb-sub">GÜBRE TARIM</span>
+      </button>
+      <div class="sb-rule"></div>
+      <nav class="side-nav" aria-label="Bölümler">
+        <button data-view="ozet" class="nav-item active" type="button"><svg class="ni-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 13h6V4H4zM14 20h6v-9h-6zM14 4v3h6V4zM4 20h6v-3H4z"/></svg><span>Özet</span></button>
+        <button data-view="stok" class="nav-item" type="button"><svg class="ni-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21V8l9-5 9 5v13"/><path d="M7 21v-8h10v8M7 17h10"/></svg><span>Stok</span></button>
+        <button data-view="alim" class="nav-item" type="button"><svg class="ni-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="18" r="1.8"/><circle cx="17.5" cy="18" r="1.8"/></svg><span>Alım</span></button>
+        <button data-view="satis" class="nav-item" type="button"><svg class="ni-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16v10H4z"/><circle cx="12" cy="12" r="2.5"/><path d="M7 10v4M17 10v4"/></svg><span>Satış</span></button>
+        <button data-view="proforma" class="nav-item" type="button"><svg class="ni-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M10 12h5M10 16h5"/></svg><span>Proforma</span></button>
+      </nav>
+      <div class="sb-foot">
+        <span id="mode-badge" class="badge" hidden>Deneme modu</span>
+        <button id="logout-btn" class="sb-logout" type="button" hidden>Çıkış yap</button>
+        <p class="sb-copy">Depo · satış · kâr takibi</p>
+      </div>
+    </aside>
+    <div id="sb-backdrop" class="sb-backdrop" hidden></div>
 
     <main>
       <!-- ÖZET -->
@@ -99,13 +122,6 @@
 
     <button id="fab" class="fab" type="button" aria-label="Yeni kayıt">+</button>
 
-    <nav class="tabbar">
-      <button data-view="ozet" class="active" type="button"><span class="ico">◧</span>Özet</button>
-      <button data-view="stok" type="button"><span class="ico">▦</span>Stok</button>
-      <button data-view="alim" type="button"><span class="ico">↓</span>Alım</button>
-      <button data-view="satis" type="button"><span class="ico">↑</span>Satış</button>
-      <button data-view="proforma" type="button"><span class="ico">▤</span>Proforma</button>
-    </nav>
   </div>
 
   <!-- Alım formu -->
